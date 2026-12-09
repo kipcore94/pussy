@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KIPCORE HEDGING</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#101820;font:15px Arial,sans-serif}.app{width:min(100%,1100px);margin:auto;padding:8px}.top{display:grid;grid-template-columns:245px minmax(0,1fr);gap:8px;align-items:start}.left,.trading,.automation{background:#eff7ff;border:1px solid #d7e9f8;border-radius:16px}.left{padding:13px;min-height:340px}.master{display:flex;align-items:center;gap:5px;font-weight:bold}.master input{width:100%;min-width:0}input,select{font:14px Arial;border:1px solid #b8c7d3;border-radius:8px;background:white;height:34px;padding:5px 8px;min-width:0}button{font:bold 14px Arial;border:1px solid #c5d1dc;border-radius:8px;background:linear-gradient(#fff,#edf2f6);color:#253746;height:36px;cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}#connect{width:100%;margin-top:8px;background:#1769c2;color:#fff;border:0}.masterstatus{text-align:center;line-height:1.4;margin:9px 0 15px;padding:8px;background:#fff;border-radius:9px;overflow-wrap:anywhere}.left label{display:block;font-weight:bold;margin:9px 0 4px}.left select,.left>input{width:100%;display:block;margin-bottom:4px}.trading{padding:15px;min-height:450px}.positions{display:grid;grid-template-columns:1fr 1fr;gap:24px;min-height:175px}.position h2{font-size:20px;margin:0 0 12px}.line{display:grid;grid-template-columns:75px 8px minmax(0,1fr);align-items:center;gap:5px;margin:7px 0}.line input,.line select{width:100%}.purchase{width:100%;height:48px;background:#f05b46;color:white;border:0;margin:5px 0 12px}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 12px}.metric{background:#fff;border:1px solid #dce8f1;border-radius:9px;padding:9px}.metric span{display:block;color:#526575;font-size:12px}.metric strong{display:block;font-size:18px;margin-top:4px;overflow-wrap:anywhere}.loglabel{font-weight:bold;margin:5px 0}.log{height:165px;overflow:auto;background:#fff;border:1px solid #dce8f1;border-radius:8px;padding:9px;font:12px/1.5 Consolas,monospace;color:#263746;white-space:pre-wrap}.automation{margin:8px 0 20px 253px;width:calc(100% - 253px);padding:14px}.activate{width:100%;height:48px;background:linear-gradient(#4099ff,#1760d6);color:#fff;border:0;font-size:18px}.auto-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px 25px;padding:15px 8px 5px}.group{background:#fff;border:1px solid #dce8f1;border-radius:10px;padding:10px}.checkhead{font-weight:bold;display:flex;align-items:center;gap:7px;margin-bottom:8px}.checkhead input{width:16px;height:16px}.auto-line{display:grid;grid-template-columns:minmax(110px,1fr) minmax(80px,140px);gap:8px;align-items:center;margin:6px 0;font-size:13px}.auto-line input,.auto-line select{width:100%}.auto-action{width:100%;margin-top:6px}.smallnote{font-size:12px;color:#526575;margin-top:10px;line-height:1.5}.state{font-weight:bold;color:#1769c2}.danger{color:#bd2b20}.good{color:#168044}.footer{font-size:11px;color:#526575;margin-top:10px;line-height:1.45}@media(max-width:720px){.top{grid-template-columns:1fr}.automation{margin:8px 0;width:100%}.left{min-height:0}}@media(max-width:480px){.positions,.auto-grid{grid-template-columns:1fr}.metrics{grid-template-columns:1fr 1fr}.app{padding:5px}.trading,.automation{padding:10px}}
+.acctswitch{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.mode{height:34px}.mode.active.demo{background:#168044;color:#fff;border:0}.mode.active.real{background:#bd2b20;color:#fff;border:0}.left.realmode{border:2px solid #bd2b20}.balance{display:block;font-size:17px;font-weight:bold;margin-top:4px}.realbadge{display:none;background:#bd2b20;color:#fff;border-radius:6px;padding:2px 6px;font-size:11px;font-weight:bold;margin-left:4px}.realmode .realbadge{display:inline-block}#refreshBalance{width:100%;height:30px;font-size:12px;margin-top:-8px;margin-bottom:6px}.legtag{font-size:12px;color:#526575;font-weight:normal;margin-left:6px}.legs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}.leg{background:#fff;border:1px solid #dce8f1;border-radius:9px;padding:8px 9px;font-size:13px;line-height:1.4;overflow-wrap:anywhere}.leg b{display:block}.leg.ok{border-color:#168044}.leg.bad{border-color:#bd2b20;background:#fff5f4}.leg.warn{border-color:#d68a00;background:#fffaf0}.recovery{display:none;border:2px solid #bd2b20;background:#fff5f4;border-radius:10px;padding:10px;margin:0 0 12px;font-size:13px;line-height:1.5}.recovery.show{display:block}.recovery h3{margin:0 0 6px;font-size:15px;color:#bd2b20}.recovery ol{margin:4px 0 8px;padding-left:20px}.recovery .row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.recovery button{height:auto;min-height:34px;padding:4px}.testopt{display:flex!important;gap:6px;align-items:flex-start;font-weight:normal!important;font-size:12px;color:#526575}.testopt input{height:auto;width:auto!important;display:inline!important}@media(max-width:480px){.legs,.recovery .row{grid-template-columns:1fr}}
+/* Combined Profit Monitor (added) */.cpm{margin:0 0 20px 253px;width:calc(100% - 253px);padding:14px;background:#eff7ff;border:1px solid #d7e9f8;border-radius:16px}.cpm h2{font-size:20px;margin:0 0 12px}.cpm-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px 25px}.cpm-target{font-size:18px;color:#168044}.cpm-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}#cpmStart{height:44px;background:linear-gradient(#22a35a,#168044);color:#fff;border:0}#cpmStop{height:44px}@media(max-width:720px){.cpm{margin:0 0 20px;width:100%}}@media(max-width:480px){.cpm-grid{grid-template-columns:1fr}.cpm{padding:10px}}
+</style>
+</head>
+<body><main class="app">
+<div class="top">
+<aside class="left" id="leftPanel">
+  <div class="master"><strong>PAT</strong><input id="pat" type="password" placeholder="Paste your Deriv PAT" autocomplete="off" spellcheck="false" aria-label="Deriv Personal Access Token"></div>
+  <button id="connect">CONNECT</button>
+  <div class="acctswitch" role="group" aria-label="Account type"><button id="modeDemo" class="mode demo active" type="button">DEMO</button><button id="modeReal" class="mode real" type="button">REAL</button></div>
+  <select id="account" aria-label="Deriv account" style="width:100%;margin-top:6px;display:none"></select>
+  <div class="masterstatus" id="status">Not connected</div>
+  <button id="refreshBalance" type="button" disabled>Refresh &amp; verify balance</button>
+  <label for="market">Market group</label><select id="market"><option>Synthetic Indices</option><option>Forex</option><option>Commodities</option><option>Stock Indices</option></select>
+  <label for="submarket">Market type</label><select id="submarket"><option>Step Indices</option><option>Volatility Indices</option><option>Crash/Boom Indices</option><option>Jump Indices</option><option>Daily Reset Indices</option><option>Basket Indices</option></select>
+  <label for="symbol">Symbol</label><select id="symbol">
+    <option value="stpRNG4" selected>Step Index 400</option><option value="stpRNG">Step Index</option><option value="stpRNG2">Step Index 200</option><option value="stpRNG3">Step Index 300</option><option value="stpRNG5">Step Index 500</option><option value="stpRNG6">Step Index 600</option><option value="stpRNG7">Step Index 700</option><option value="stpRNG8">Step Index 800</option><option value="stpRNG9">Step Index 900</option>
+    <option value="R_10">Volatility 10 Index</option><option value="R_25">Volatility 25 Index</option><option value="R_50">Volatility 50 Index</option><option value="R_75">Volatility 75 Index</option><option value="R_100">Volatility 100 Index</option><option value="1HZ10V">Volatility 10 (1s)</option><option value="1HZ25V">Volatility 25 (1s)</option><option value="1HZ50V">Volatility 50 (1s)</option><option value="1HZ75V">Volatility 75 (1s)</option><option value="1HZ100V">Volatility 100 (1s)</option>
+    <!-- Added: remaining official Deriv SmartTrader underlyings (from Deriv active_symbols / contracts_for) -->
+    <optgroup label="Volatility Indices (more)"><option value="1HZ15V">Volatility 15 (1s)</option><option value="1HZ30V">Volatility 30 (1s)</option><option value="1HZ90V">Volatility 90 (1s)</option></optgroup>
+    <optgroup label="Jump Indices"><option value="JD10">Jump 10 Index</option><option value="JD25">Jump 25 Index</option><option value="JD50">Jump 50 Index</option><option value="JD75">Jump 75 Index</option><option value="JD100">Jump 100 Index</option></optgroup>
+    <optgroup label="Daily Reset Indices"><option value="RDBULL">Bull Market Index</option><option value="RDBEAR">Bear Market Index</option></optgroup>
+    <optgroup label="Basket Indices"><option value="WLDAUD">AUD Basket</option><option value="WLDEUR">EUR Basket</option><option value="WLDGBP">GBP Basket</option><option value="WLDUSD">USD Basket</option><option value="WLDXAU">Gold Basket</option></optgroup>
+    <optgroup label="Forex — Major pairs"><option value="frxAUDJPY">AUD/JPY</option><option value="frxAUDUSD">AUD/USD</option><option value="frxEURAUD">EUR/AUD</option><option value="frxEURCAD">EUR/CAD</option><option value="frxEURCHF">EUR/CHF</option><option value="frxEURGBP">EUR/GBP</option><option value="frxEURJPY">EUR/JPY</option><option value="frxEURUSD">EUR/USD</option><option value="frxGBPAUD">GBP/AUD</option><option value="frxGBPJPY">GBP/JPY</option><option value="frxGBPUSD">GBP/USD</option><option value="frxUSDCAD">USD/CAD</option><option value="frxUSDCHF">USD/CHF</option><option value="frxUSDJPY">USD/JPY</option></optgroup>
+    <optgroup label="Forex — Minor pairs"><option value="frxAUDCAD">AUD/CAD</option><option value="frxAUDCHF">AUD/CHF</option><option value="frxAUDNZD">AUD/NZD</option><option value="frxEURNZD">EUR/NZD</option><option value="frxGBPCAD">GBP/CAD</option><option value="frxGBPCHF">GBP/CHF</option><option value="frxGBPNZD">GBP/NZD</option><option value="frxNZDJPY">NZD/JPY</option><option value="frxNZDUSD">NZD/USD</option><option value="frxUSDMXN">USD/MXN</option><option value="frxUSDPLN">USD/PLN</option></optgroup>
+    <optgroup label="Commodities — Metals"><option value="frxXAUUSD">Gold/USD</option><option value="frxXAGUSD">Silver/USD</option><option value="frxXPTUSD">Platinum/USD</option><option value="frxXPDUSD">Palladium/USD</option></optgroup>
+    <optgroup label="Stock Indices"><option value="OTC_DJI">Wall Street 30</option><option value="OTC_SPC">US 500</option><option value="OTC_NDX">US Tech 100</option><option value="OTC_FTSE">UK 100</option><option value="OTC_GDAXI">Germany 40</option><option value="OTC_FCHI">France 40</option><option value="OTC_AEX">Netherlands 25</option><option value="OTC_SSMI">Swiss 20</option><option value="OTC_SX5E">Euro 50</option><option value="OTC_AS51">Australia 200</option><option value="OTC_HSI">Hong Kong 50</option><option value="OTC_N225">Japan 225</option></optgroup>
+  </select>
+  <label class="testopt" for="simFail"><input type="checkbox" id="simFail"><span>Test mode: make Deriv reject the SELL leg (DEMO only, never applied on REAL)</span></label>
+  <div class="footer">Paste your Deriv Personal Access Token (PAT) and press CONNECT. The token is kept only in this page's memory and is sent only to Deriv. Every trade goes only to the account shown above; switching to REAL requires confirmation.</div>
+</aside>
+<section class="trading">
+  <div class="positions">
+    <div class="position"><h2>Position #1<span class="legtag">BUY leg</span></h2><div class="line"><span>Contract</span><span>:</span><select id="c1"><option value="CALL" selected>Rise</option><option value="PUT">Fall</option><option value="HIGHER">Higher</option><option value="LOWER">Lower</option><option value="DIGITMATCH">Matches</option><option value="DIGITDIFF">Differs</option><option value="DIGITOVER">Over</option><option value="DIGITUNDER">Under</option><option value="DIGITEVEN">Even</option><option value="DIGITODD">Odd</option><option value="ONETOUCH">Touch</option><option value="NOTOUCH">No Touch</option><option value="CALLE">Rise (allow equals)</option><option value="PUTE">Fall (allow equals)</option><option value="EXPIRYRANGE">Ends Between</option><option value="EXPIRYMISS">Ends Outside</option><option value="RANGE">Stays Between</option><option value="UPORDOWN">Goes Outside</option><option value="ASIANU">Asian Rise</option><option value="ASIAND">Asian Fall</option><option value="RESETCALL">Reset Call</option><option value="RESETPUT">Reset Put</option><option value="TICKHIGH">High Tick</option><option value="TICKLOW">Low Tick</option><option value="RUNHIGH">Only Ups</option><option value="RUNLOW">Only Downs</option></select></div><div class="line"><span>Stake</span><span>:</span><input id="s1" type="number" value="1" min="0.35" step="0.01"></div><div class="line"><span>Barrier</span><span>:</span><input id="b1" type="text" placeholder="Only if contract needs it"></div><div class="line" id="lbline1" style="display:none"><span>Low barrier</span><span>:</span><input id="lb1" type="text" placeholder="Low barrier, e.g. -0.50"></div><div class="line"><span>Duration</span><span>:</span><div style="display:flex;gap:5px;min-width:0"><input id="duration1" type="number" value="6" min="1" step="1"><select id="unit1"><option value="m" selected>minutes</option><option value="s">seconds</option><option value="t">ticks</option><option value="h">hours</option><option value="d">days</option></select></div></div></div>
+    <div class="position"><h2>Position #2<span class="legtag">SELL leg</span></h2><div class="line"><span>Contract</span><span>:</span><select id="c2"><option value="PUT" selected>Fall</option><option value="CALL">Rise</option><option value="LOWER">Lower</option><option value="HIGHER">Higher</option><option value="DIGITDIFF">Differs</option><option value="DIGITMATCH">Matches</option><option value="DIGITUNDER">Under</option><option value="DIGITOVER">Over</option><option value="DIGITODD">Odd</option><option value="DIGITEVEN">Even</option><option value="NOTOUCH">No Touch</option><option value="ONETOUCH">Touch</option><option value="PUTE">Fall (allow equals)</option><option value="CALLE">Rise (allow equals)</option><option value="EXPIRYMISS">Ends Outside</option><option value="EXPIRYRANGE">Ends Between</option><option value="UPORDOWN">Goes Outside</option><option value="RANGE">Stays Between</option><option value="ASIAND">Asian Fall</option><option value="ASIANU">Asian Rise</option><option value="RESETPUT">Reset Put</option><option value="RESETCALL">Reset Call</option><option value="TICKLOW">Low Tick</option><option value="TICKHIGH">High Tick</option><option value="RUNLOW">Only Downs</option><option value="RUNHIGH">Only Ups</option></select></div><div class="line"><span>Stake</span><span>:</span><input id="s2" type="number" value="1" min="0.35" step="0.01"></div><div class="line"><span>Barrier</span><span>:</span><input id="b2" type="text" placeholder="Only if contract needs it"></div><div class="line" id="lbline2" style="display:none"><span>Low barrier</span><span>:</span><input id="lb2" type="text" placeholder="Low barrier, e.g. -0.50"></div><div class="line"><span>Duration</span><span>:</span><div style="display:flex;gap:5px;min-width:0"><input id="duration2" type="number" value="6" min="1" step="1"><select id="unit2"><option value="m" selected>minutes</option><option value="s">seconds</option><option value="t">ticks</option><option value="h">hours</option><option value="d">days</option></select></div></div></div>
+  </div>
+  <button class="purchase" id="purchase">BUY BOTH — POSITION #1 (BUY) + POSITION #2 (SELL)</button>
+  <div class="legs"><div class="leg" id="legBuy"><b>BUY leg · Position #1</b><span id="legBuyText">Idle</span></div><div class="leg" id="legSell"><b>SELL leg · Position #2</b><span id="legSellText">Idle</span></div></div>
+  <div class="recovery" id="recovery" role="alert">
+    <h3 id="recTitle">INCOMPLETE PAIR — NEW ENTRIES STOPPED</h3>
+    <div id="recDetail"></div>
+    <ol>
+      <li>Do not start new pairs. Automation has been stopped and entries are locked.</li>
+      <li>Choose one: <b>Sell unmatched contract</b> to close the open leg at market price, or <b>Buy missing leg</b> to complete the hedge with a fresh quote (same stake and settings), or leave it running and let it settle.</li>
+      <li>Use <b>Check open positions</b> to confirm on Deriv what is actually open on this account.</li>
+      <li>When no unmatched contract remains open, press <b>Resume entries</b>.</li>
+    </ol>
+    <div class="row"><button id="recSell" type="button">Sell unmatched contract</button><button id="recBuyMissing" type="button">Buy missing leg</button><button id="recPortfolio" type="button">Check open positions</button><button id="recResume" type="button">Resume entries</button></div>
+  </div>
+  <div class="metrics"><div class="metric"><span>Automation</span><strong id="autoState">Stopped</strong></div><div class="metric"><span>Net result (session)</span><strong id="net">$0.00</strong></div><div class="metric"><span>Completed pairs</span><strong id="pairs">0</strong></div><div class="metric"><span>Live price</span><strong id="price">—</strong></div></div>
+  <div class="loglabel">Activity log</div><div class="log" id="log" aria-live="polite"></div>
+</section></div>
+<section class="automation">
+  <button class="activate" id="activate">START AUTOMATION</button>
+  <div class="auto-grid">
+    <div class="group"><div class="checkhead"><input type="checkbox" id="risk" checked><label for="risk">Session profit / loss limits</label></div><div class="auto-line"><span>Target profit ($)</span><input id="target" type="number" value="5" min="0" step="0.01"></div><div class="auto-line"><span>Stop loss ($)</span><input id="stop" type="number" value="5" min="0" step="0.01"></div></div>
+    <div class="group"><div class="checkhead"><input type="checkbox" id="marti"><label for="marti">Smart Martingale (high risk)</label></div><div class="auto-line"><span>Stake multiplier</span><input id="multiplier" type="number" value="2" min="1" max="5" step="0.1"></div><div class="auto-line"><span>Maximum level</span><input id="maxLevel" type="number" value="2" min="0" max="5" step="1"></div><div class="auto-line"><span>After max level</span><select id="afterMax"><option value="stop">Stop bot</option><option value="reset">Reset to base stake</option></select></div></div>
+    <div class="group"><div class="checkhead"><input type="checkbox" id="external"><label for="external">Manual external trigger</label></div><button class="auto-action" id="fireExternal">FIRE ONE PAIR</button><div class="smallnote">When enabled, the bot waits for this button instead of repeating automatically. This is a local manual trigger, not a public webhook.</div></div>
+    <div class="group"><div class="checkhead"><input type="checkbox" id="trigger1" checked><label for="trigger1">Auto Trigger 1</label></div><div class="auto-line"><span>Repeat delay (sec)</span><input id="x1" type="number" value="5" min="1"></div><div class="auto-line"><span>Maximum pairs (0 = no cap)</span><input id="number1" type="number" value="1" min="0" step="1"></div></div>
+    <div class="group"><div class="checkhead"><input type="checkbox" id="trigger2"><label for="trigger2">Auto Trigger 2</label></div><div class="auto-line"><span>Repeat delay (sec)</span><input id="x2" type="number" value="30" min="1"></div></div>
+    <div class="group"><div class="checkhead"><input type="checkbox" id="trigger3"><label for="trigger3">Auto Trigger 3</label></div><div class="auto-line"><span>Repeat delay (sec)</span><input id="x3" type="number" value="60" min="1"></div></div>
+  </div>
+  <div class="smallnote">Automation runs a new pair only after both contracts in the previous pair have settled. If multiple auto triggers are enabled, the shortest selected delay is used. The Number setting limits total completed pairs. Both legs are quoted first, then both buy orders are sent together; a pair counts as opened only when Deriv confirms BOTH contracts. If only one leg is confirmed, entries stop and the recovery panel appears.</div>
+</section>
+<section class="cpm" id="cpmPanel" aria-labelledby="cpmTitle">
+  <h2 id="cpmTitle">Combined Profit Monitor<span class="legtag">for the RISE + FALL contracts you open manually on Deriv · this panel never buys</span></h2>
+  <div class="cpm-grid">
+    <div class="group"><div class="auto-line"><span>RISE contract ID</span><input id="cpmRiseId" type="text" inputmode="numeric" placeholder="Rise contract ID" autocomplete="off" spellcheck="false"></div><div class="auto-line"><span>FALL contract ID</span><input id="cpmFallId" type="text" inputmode="numeric" placeholder="Fall contract ID" autocomplete="off" spellcheck="false"></div><button class="auto-action" id="cpmFind" type="button">Fill from my open Rise / Fall positions</button></div>
+    <div class="group"><div class="checkhead">Close BOTH when combined net P/L is <span class="cpm-target">exactly +0.10</span></div><div class="smallnote" style="margin-top:4px">Combined net P/L = RISE P/L + FALL P/L, from Deriv's live contract prices. When the winning contract covers the losing one and exactly +0.10 is left over, it closes. Below +0.10 (for example +0.05 or +0.09) or above +0.10 (for example +0.11 or +1.30) it keeps monitoring. Only at exactly +0.10 it sends the sell for BOTH contracts together, then checks with Deriv that each one closed. It never closes a contract on its own profit. Once exactly +0.10 is reached the close is mandatory: both sells are sent at the same moment, and if Deriv refuses one it is re-sent every second until Deriv confirms it sold or it settles. Contracts Deriv doesn't resell, such as tick-duration contracts, are refused. The amount is in the account currency.</div></div>
+  </div>
+  <div class="cpm-btns"><button id="cpmStart" type="button">START MONITORING</button><button id="cpmStop" type="button" disabled>STOP MONITORING</button></div>
+  <div class="metrics"><div class="metric"><span>Monitor</span><strong id="cpmState">Idle</strong></div><div class="metric"><span>RISE P/L</span><strong id="cpmPL_rise">—</strong></div><div class="metric"><span>FALL P/L</span><strong id="cpmPL_fall">—</strong></div><div class="metric"><span>Combined net P/L</span><strong id="cpmNet">—</strong></div></div>
+  <div class="legs" style="margin:0"><div class="leg" id="cpmBox_rise"><b>RISE contract</b><span id="cpmText_rise">Not monitored</span></div><div class="leg" id="cpmBox_fall"><b>FALL contract</b><span id="cpmText_fall">Not monitored</span></div></div>
+</section>
+</main>
+<script>
+'use strict';
+// Authentication: Deriv Personal Access Token (PAT) + built-in Deriv App ID (Deriv-App-ID header), per the Deriv Options REST API.
+// Deriv endpoints: GET /trading/v1/options/accounts, POST /trading/v1/options/accounts/{accountId}/otp (returns the authenticated WebSocket URL).
+const DERIV_APP_ID='34Q9naZkom6FvX9NFuSEI';
+const DERIV_API_BASE='https://api.derivws.com';
+let patToken='';             // the PAT pasted by the user; held in memory only
+const $=id=>document.getElementById(id);
+const LEGS=[{key:'buy',n:1,label:'BUY'},{key:'sell',n:2,label:'SELL'}];
+const BARRIER_TYPES=['HIGHER','LOWER','DIGITMATCH','DIGITDIFF','DIGITOVER','DIGITUNDER','ONETOUCH','NOTOUCH'];
+const DIGIT_TYPES=['DIGITMATCH','DIGITDIFF','DIGITOVER','DIGITUNDER'];
+// ---------- added SmartTrader contract types (official Deriv API contract_type values) ----------
+// In/Out contracts take a high `barrier` plus a low `barrier2`; High/Low Ticks take `selected_tick` (1-5);
+// Asians, Reset Call/Put and Only Ups/Downs take no user barrier. CALLE/PUTE behave like CALL/PUT.
+const TWO_BARRIER_TYPES=['EXPIRYRANGE','EXPIRYMISS','RANGE','UPORDOWN'];
+const TICK_SELECT_TYPES=['TICKHIGH','TICKLOW'];
+const NO_BARRIER_TYPES=['ASIANU','ASIAND','RESETCALL','RESETPUT','RUNHIGH','RUNLOW'];
+function applyExtraContractParams(req,low){const t=req.contract_type;
+  if(TWO_BARRIER_TYPES.includes(t)){if(low)req.barrier2=low;}
+  else if(TICK_SELECT_TYPES.includes(t)){if(req.barrier!=null){req.selected_tick=Number(req.barrier);delete req.barrier;}}
+  else if(NO_BARRIER_TYPES.includes(t)||NO_USER_BARRIER_TYPES.includes(t)){delete req.barrier;}
+  return req;}
+function validateExtraContractInputs(){for(let i=1;i<=2;i++){const type=$('c'+i).value,barrier=$('b'+i).value.trim(),low=$('lb'+i).value.trim();
+  if(TWO_BARRIER_TYPES.includes(type)){if(!barrier||!low)throw new Error('Position '+i+' ('+type+') requires a high barrier and a low barrier.');if(!/^[+-]?\d+(\.\d+)?$/.test(low))throw new Error('Position '+i+' low barrier must be a number.');if(Number(low)>=Number(barrier))throw new Error('Position '+i+' low barrier must be below the high barrier.');}
+  if(TICK_SELECT_TYPES.includes(type)&&!/^[1-5]$/.test(barrier))throw new Error('Position '+i+' ('+type+') needs the predicted tick number (1-5) in the Barrier field.');}}
+function updateExtraContractFields(n){const t=$('c'+n).value;$('lbline'+n).style.display=TWO_BARRIER_TYPES.includes(t)?'':'none';$('b'+n).placeholder=TWO_BARRIER_TYPES.includes(t)?'High barrier, e.g. +0.50':TICK_SELECT_TYPES.includes(t)?'Tick number 1-5':NO_BARRIER_TYPES.includes(t)?'Not used for this contract':'Only if contract needs it';
+  // Trade-type fix: show the barrier row only for contracts that take one, with the right label.
+  const bl=$('b'+n).closest('.line');if(bl){bl.style.display=(NO_BARRIER_TYPES.includes(t)||NO_USER_BARRIER_TYPES.includes(t))?'none':'';const lab=bl.querySelector('span');if(lab)lab.textContent=TWO_BARRIER_TYPES.includes(t)?'High barrier':TICK_SELECT_TYPES.includes(t)?'Tick (1-5)':'Barrier';}}
+
+// ---------- trade-type compatibility (Deriv contracts_for drives offered types, durations and barrier inputs) ----------
+// Rise/Fall and Even/Odd take no barrier: a leftover value in the hidden field must never be sent (Deriv: "Invalid barrier").
+const NO_USER_BARRIER_TYPES=['CALL','PUT','CALLE','PUTE','DIGITEVEN','DIGITODD'];
+const UNIT_SECONDS={s:1,m:60,h:3600,d:86400};
+let offerings={symbol:null,list:null,error:null};   // contracts_for.available for the selected symbol
+function parseDur(str){const m=/^(\d+)([smhdt])$/.exec(String(str||''));return m?{d:Number(m[1]),u:m[2]}:null;}
+function durSeconds(d,u){return u==='t'?null:d*UNIT_SECONDS[u];}
+function offeringsFor(type){return Array.isArray(offerings.list)?offerings.list.filter(a=>a.contract_type===type):[];}
+function offeringsReady(){return !!offerings.symbol&&offerings.symbol===$('symbol').value;}
+// Returns the Deriv offering (tick / intraday / daily) that accepts this duration, or null.
+function matchOffering(type,d,u){const list=offeringsFor(type);if(!Number.isFinite(d)||d<1)return null;
+  if(u==='t')return list.find(a=>{const lo=parseDur(a.min_contract_duration),hi=parseDur(a.max_contract_duration);return a.expiry_type==='tick'&&lo&&hi&&lo.u==='t'&&d>=lo.d&&d<=hi.d;})||null;
+  const s=durSeconds(d,u);const ok=list.filter(a=>{const lo=parseDur(a.min_contract_duration),hi=parseDur(a.max_contract_duration);return a.expiry_type!=='tick'&&lo&&hi&&lo.u!=='t'&&s>=durSeconds(lo.d,lo.u)&&s<=durSeconds(hi.d,hi.u);});
+  return ok.find(a=>a.expiry_type===(u==='d'?'daily':'intraday'))||ok[0]||null;}
+function typeLabel(t){const o=$('c1').querySelector('option[value="'+t+'"]');return (o&&(o.dataset.label||o.textContent))||t;}
+function allowedDurations(t){return offeringsFor(t).map(a=>a.min_contract_duration+'–'+a.max_contract_duration+(a.expiry_type==='daily'?' (absolute barrier)':'')).join(', ');}
+function offeredSummary(){const seen=new Set([...$('c1').options].map(o=>o.value));return [...new Set((offerings.list||[]).map(a=>a.contract_type))].filter(t=>seen.has(t)).map(typeLabel).join(', ')||'none of the KIPCORE contract types';}
+function markOfferedOptions(){const sym=$('symbol').value;for(const n of [1,2])for(const o of $('c'+n).options){if(!o.dataset.label)o.dataset.label=o.textContent;const ok=!offerings.error&&offeringsFor(o.value).length>0;o.textContent=o.dataset.label+(ok?'':' — not offered on '+sym);}}
+// Checks both legs against what Deriv offers for the symbol. Runs before every quote (via validateInputs).
+function validateTradeTypes(){if(!offeringsReady())return;const sym=$('symbol').value;
+  if(offerings.error)throw new Error('Deriv offers no contracts for '+sym+' ('+offerings.error+'). Choose another symbol.');
+  for(let i=1;i<=2;i++){const t=$('c'+i).value,d=Number($('duration'+i).value),u=$('unit'+i).value;
+    if(!offeringsFor(t).length)throw new Error('Position '+i+': '+typeLabel(t)+' ('+t+') is not offered by Deriv for '+sym+'. Offered here: '+offeredSummary()+'.');
+    const m=matchOffering(t,d,u);
+    if(!m)throw new Error('Position '+i+': '+typeLabel(t)+' on '+sym+' does not accept a duration of '+d+u+'. Deriv allows: '+allowedDurations(t)+'.');
+    if(m.expiry_type==='daily'){const ids=TWO_BARRIER_TYPES.includes(t)?['b'+i,'lb'+i]:BARRIER_TYPES.includes(t)&&!DIGIT_TYPES.includes(t)?['b'+i]:[];
+      for(const id of ids){const v=$(id).value.trim();if(/^[+-]/.test(v))throw new Error('Position '+i+': contracts longer than 24 hours need an absolute barrier price (e.g. '+(m.barrier||m.high_barrier)+'), not a relative offset like '+v+'.');}}}}
+// Picks, for each leg independently, the duration closest to that leg's current one that Deriv accepts for its contract type.
+function fitDuration(){let changed=false;for(const n of [1,2])if(fitLegDuration(n))changed=true;return changed;}
+function fitLegDuration(n){const t=$('c'+n).value,d=Number($('duration'+n).value),u=$('unit'+n).value;
+  if(matchOffering(t,d,u))return false;
+  const cands=[];for(const a of offeringsFor(t)){const x=parseDur(a.min_contract_duration);if(x)cands.push(x);}
+  const ok=cands.filter(c=>matchOffering(t,c.d,c.u));
+  if(!ok.length)return false;
+  const size=c=>c.u==='t'?c.d:durSeconds(c.d,c.u),cur=Number.isFinite(d)&&d>0?(u==='t'?d:durSeconds(d,u)):1;
+  const same=ok.filter(c=>(c.u==='t')===(u==='t')),pool=same.length?same:ok;
+  pool.sort((a,b)=>Math.abs(Math.log(size(a)/cur))-Math.abs(Math.log(size(b)/cur)));
+  const best=pool[0];$('duration'+n).value=String(best.d);$('unit'+n).value=best.u;
+  log('Position #'+n+' duration set to '+best.d+best.u+' — '+d+u+' is not offered by Deriv for '+typeLabel(t)+' on '+$('symbol').value+'.');return true;}
+function scaleRel(v,k){const dec=(String(v).split('.')[1]||'').length;const x=Number(v)*k;return (x>=0?'+':'')+x.toFixed(dec);}
+// Fills barrier fields that are empty (or were filled by KIPCORE) with Deriv's suggested barriers for this duration.
+// Intraday two-barrier defaults are for the minimum duration, so they are widened by sqrt(duration/min) to stay quotable.
+function suggestBarriers(n){const t=$('c'+n).value,d=Number($('duration'+n).value),u=$('unit'+n).value,m=matchOffering(t,d,u);if(!m)return;
+  const set=(id,v)=>{const el=$(id);if(v==null||v==='')return;if(!el.value.trim()||el.dataset.auto==='1'){el.value=v;el.dataset.auto='1';}};
+  if(TWO_BARRIER_TYPES.includes(t)){let hi=m.high_barrier,lo=m.low_barrier;if(hi&&lo&&/^[+-]/.test(hi)&&/^[+-]/.test(lo)){const min=parseDur(m.min_contract_duration);const k=u!=='t'&&min&&min.u!=='t'?Math.max(1,Math.sqrt(durSeconds(d,u)/durSeconds(min.d,min.u))):1;hi=scaleRel(hi,k);lo=scaleRel(lo,k);}set('b'+n,hi);set('lb'+n,lo);}
+  else if(t==='HIGHER'||t==='LOWER'||t==='ONETOUCH'||t==='NOTOUCH')set('b'+n,m.barrier);}
+// Barrier mode, like Deriv's own trade page: intraday/tick barriers are signed offsets from spot (+0.50 / -0.50),
+// contracts over 24 h use absolute prices. Deriv rejects a pair mixing the two ("Contract can have only one type of barrier"),
+// and reads an unsigned small number like 0.5 as an absolute price. This puts every barrier of a leg into one mode.
+const PRICE_BARRIER_TYPES=['HIGHER','LOWER','ONETOUCH','NOTOUCH',...TWO_BARRIER_TYPES];
+function barrierDecimals(...vs){return Math.max(2,...vs.map(v=>(String(v).split('.')[1]||'').length));}
+function fmtRel(x,dec){return (x>=0?'+':'')+x.toFixed(dec);}
+function normalizeBarrierInputs(){for(let i=1;i<=2;i++){const t=$('c'+i).value;if(!PRICE_BARRIER_TYPES.includes(t))continue;
+  const two=TWO_BARRIER_TYPES.includes(t),ids=two?['b'+i,'lb'+i]:['b'+i],vals=ids.map(id=>$(id).value.trim());
+  if(vals.some(v=>!v||!/^[+-]?\d+(\.\d+)?$/.test(v)))continue; // empty / malformed values are reported by validateInputs
+  const m=matchOffering(t,Number($('duration'+i).value),$('unit'+i).value),daily=!!(m&&m.expiry_type==='daily');
+  const spot=Number.isFinite(currentPrice)&&currentPrice>0?currentPrice:null,dec=barrierDecimals(...vals);
+  // Unsigned value: an absolute price if it is near the market price, otherwise an offset typed without its sign.
+  let kinds=vals.map(v=>/^[+-]/.test(v)?'rel':(spot!=null?(Number(v)>=spot*0.5?'abs':'rel'):(daily?'abs':'rel')));
+  let out=vals.map((v,k)=>kinds[k]==='rel'&&!/^[+-]/.test(v)?'+'+v:v);
+  const want=daily?'abs':(kinds.every(k=>k==='abs')?'abs':'rel');
+  if(kinds.some(k=>k!==want)){
+    if(spot==null)throw new Error('Position '+i+': barriers must all be offsets (e.g. +0.50 / -0.50) or all absolute prices. Wait for the live price so KIPCORE can convert them.');
+    out=out.map((v,k)=>kinds[k]===want?v:want==='abs'?(spot+Number(v)).toFixed(dec):fmtRel(Number(v)-spot,dec));}
+  ids.forEach((id,k)=>{if(out[k]!==vals[k]){$(id).value=out[k];log('Position #'+i+' '+(two?(k?'low':'high')+' barrier':'barrier')+' '+vals[k]+' → '+out[k]+(want==='abs'?' (absolute price, as Deriv requires for this duration).':' (offset from spot, as on Deriv).'));}});}}
+function resuggest(n){for(const id of ['b'+n,'lb'+n]){const el=$(id);if(el.dataset.auto==='1'){el.value='';delete el.dataset.auto;}}suggestBarriers(n);}
+function setOfferings(sym,list,error){offerings={symbol:sym,list,error};
+  log(error?'Deriv offers no contracts for '+sym+': '+error:'Deriv offers on '+sym+': '+offeredSummary()+'.');
+  markOfferedOptions();if(!(automationOn||cycleBusy)){fitDuration();resuggest(1);resuggest(2);}updateExtraContractFields(1);updateExtraContractFields(2);}
+async function loadOfferings(){if(!isLive())return;const sym=$('symbol').value;
+  try{const r=await send({contracts_for:sym});if(sym===$('symbol').value)setOfferings(sym,(r.contracts_for&&r.contracts_for.available)||[],null);}
+  catch(e){if(e.transport){log('Could not load the Deriv contract list for '+sym+': '+e.message);return;}if(sym===$('symbol').value)setOfferings(sym,[],e.message);}}
+function onTradeTypeChange(){if(!offeringsReady()||automationOn||cycleBusy)return;fitDuration();resuggest(1);resuggest(2);}
+function onDurationChange(){if(!offeringsReady()||automationOn||cycleBusy)return;resuggest(1);resuggest(2);}
+
+let conn=null;              // the ONE live authorised connection: {socket,epoch,pending,account,wsType,verified,balance,loginid,intentional}
+let epochCounter=0,requestId=0,connecting=false,reconnectTimer=null,reconnectAttempts=0,pingTimer=null;
+let accounts=[],selectedType='demo',selectedAccountId=null;
+let tickSubscription=null,currentPrice=null,sessionNet=0,completedPairs=0,cycleBusy=false,automationOn=false,waitingExternal=false,cycleTimer=null,baseStakes=[1,1],currentStakes=[1,1],martingaleLevel=0,activePair=null,pairSeq=0;
+let entriesHalted=false,haltReason='';
+
+function log(message){const el=$('log');el.textContent+=new Date().toLocaleTimeString()+' — '+message+'\n';el.scrollTop=el.scrollHeight;}
+function cur(){return conn&&conn.account?conn.account.currency:'USD';}
+function money(n,c=cur()){n=Number(n)||0;return c==='USD'?(n<0?'-$':'$')+Math.abs(n).toFixed(2):(n<0?'-':'')+Math.abs(n).toFixed(2)+' '+c;}
+function setStatus(text){$('status').textContent=text;}
+function isLive(c=conn){return !!(c&&c===conn&&c.socket.readyState===WebSocket.OPEN&&c.verified);}
+function accountLabel(a){return a.account_id+' · '+a.account_type.toUpperCase()+' · '+a.currency;}
+
+function renderStatus(){
+  const left=$('leftPanel');left.classList.toggle('realmode',selectedType==='real');
+  $('modeDemo').classList.toggle('active',selectedType==='demo');$('modeReal').classList.toggle('active',selectedType==='real');
+  if(selectedType==='real'){$('simFail').checked=false;$('simFail').disabled=true;}else $('simFail').disabled=false;
+  const el=$('status');
+  if(isLive()){const a=conn.account;el.innerHTML='';const t=document.createElement('div');t.innerHTML='<b></b><span class="realbadge">REAL MONEY</span>';t.querySelector('b').textContent=a.account_id+' — '+(a.account_type==='real'?'REAL':'DEMO')+' account';el.appendChild(t);const b=document.createElement('span');b.className='balance';b.textContent=conn.balance==null?'Balance: …':'Balance: '+Number(conn.balance).toFixed(2)+' '+a.currency;el.appendChild(b);const v=document.createElement('div');v.style.fontSize='12px';v.textContent='Currency: '+a.currency+' · verified '+(conn.verifiedAt?new Date(conn.verifiedAt).toLocaleTimeString():'');el.appendChild(v);}
+  $('refreshBalance').disabled=!isLive();
+  $('connect').textContent=isLive()?('Connected to '+(conn.account.account_type==='real'?'Real':'Demo')):(connecting?'Connecting…':'CONNECT');
+  updateButtons();
+}
+function updateButtons(){$('purchase').disabled=cycleBusy||entriesHalted||!isLive();$('connect').disabled=connecting;$('modeDemo').disabled=connecting;$('modeReal').disabled=connecting;$('account').disabled=connecting;}
+function updateMetrics(){$('net').textContent=money(sessionNet);$('net').className=sessionNet>=0?'good':'danger';$('pairs').textContent=String(completedPairs);$('autoState').textContent=entriesHalted?'Halted':(automationOn?(waitingExternal?'Waiting for trigger':'Running'):'Stopped');$('autoState').className=entriesHalted?'danger':(automationOn?'good':'');updateButtons();}
+function populateAccountSelect(){const sel=$('account');sel.innerHTML='';const list=accounts.filter(a=>a.account_type===selectedType);for(const a of list){const o=document.createElement('option');o.value=a.account_id;o.textContent=accountLabel(a);sel.appendChild(o);}if(selectedAccountId&&list.some(a=>a.account_id===selectedAccountId))sel.value=selectedAccountId;sel.style.display=list.length>1?'block':'none';}
+
+// ---------- leg status display ----------
+const LEG_TEXT={idle:'Idle',quoting:'Getting quote…',quoted:'Quoted',sending:'Buy order sent — awaiting Deriv confirmation…',open:'OPEN (confirmed by Deriv)',won:'Settled: WON',lost:'Settled: LOST',sold:'Sold',failed:'FAILED — not purchased',unknown:'UNCONFIRMED — connection lost before Deriv replied',notsent:'Not sent'};
+function renderLegs(){for(const def of LEGS){const box=$(def.key==='buy'?'legBuy':'legSell'),txt=$(def.key==='buy'?'legBuyText':'legSellText');const leg=activePair&&activePair.legs[def.key];box.className='leg';if(!leg){txt.textContent='Idle';continue;}let s=(LEG_TEXT[leg.status]||leg.status);if(leg.contractId)s+='\nContract ID: '+leg.contractId;if(leg.buyPrice!=null)s+='\nPrice: '+money(leg.buyPrice,activePair.currency);if(leg.settled)s+='\nResult: '+money(leg.profit,activePair.currency);else if(leg.liveProfit!=null&&leg.status==='open')s+='\nLive P/L: '+money(leg.liveProfit,activePair.currency);if(leg.error)s+='\nReason: '+leg.error;txt.style.whiteSpace='pre-line';txt.textContent=s;box.classList.add(leg.status==='failed'?'bad':leg.status==='unknown'?'warn':(leg.contractId?'ok':'x'));}}
+
+// ---------- connection ----------
+function send(data,timeout=15000,c=conn){return new Promise((resolve,reject)=>{if(!c||c!==conn||c.socket.readyState!==WebSocket.OPEN)return reject(Object.assign(new Error('Not connected to the selected Deriv account'),{transport:true}));const id=++requestId;data.req_id=id;const timer=setTimeout(()=>{if(c.pending.has(id)){c.pending.delete(id);reject(Object.assign(new Error('Deriv API request timed out'),{transport:true}));}},timeout);c.pending.set(id,{resolve,reject,timer});try{c.socket.send(JSON.stringify(data));}catch(e){clearTimeout(timer);c.pending.delete(id);reject(Object.assign(e,{transport:true}));}});}
+// Used for every pair purchase. Registers and serialises every request first, then performs all socket writes on the SAME
+// authenticated socket back-to-back in one synchronous block (no awaits, no timers, no reply awaited in between),
+// recording a high-resolution timestamp for each write and for each reply's arrival (receivedAt).
+function sendConcurrent(reqs,timeout=15000,c=conn){const receivedAt=new Array(reqs.length).fill(NaN);const items=reqs.map((data,i)=>{let entry={};entry.promise=new Promise((resolve,reject)=>{entry.resolve=v=>{receivedAt[i]=performance.now();resolve(v);};entry.reject=e=>{receivedAt[i]=performance.now();reject(e);};});if(!c||c!==conn||c.socket.readyState!==WebSocket.OPEN){entry.reject(Object.assign(new Error('Not connected to the selected Deriv account'),{transport:true}));return entry;}const id=++requestId;data.req_id=id;entry.id=id;entry.payload=JSON.stringify(data);entry.timer=setTimeout(()=>{if(c.pending.has(id)){c.pending.delete(id);entry.reject(Object.assign(new Error('Deriv API request timed out'),{transport:true}));}},timeout);c.pending.set(id,{resolve:entry.resolve,reject:entry.reject,timer:entry.timer});return entry;});
+  const sentAt=new Array(items.length).fill(NaN);
+  for(let i=0;i<items.length;i++){const it=items[i];if(!it.payload)continue;sentAt[i]=performance.now();try{c.socket.send(it.payload);}catch(e){clearTimeout(it.timer);c.pending.delete(it.id);it.reject(Object.assign(e,{transport:true}));}}
+  return {promises:items.map(it=>it.promise),sentAt,receivedAt};}
+function rejectPending(c,error){for(const [,p] of c.pending){clearTimeout(p.timer);p.reject(error);}c.pending.clear();}
+function onSocketMessage(c,event){let msg;try{msg=JSON.parse(event.data);}catch{return;}if(c!==conn)return; // ignore anything from a stale connection
+  if(msg.req_id&&c.pending.has(msg.req_id)){const p=c.pending.get(msg.req_id);c.pending.delete(msg.req_id);clearTimeout(p.timer);if(msg.error)p.reject(Object.assign(new Error(msg.error.message||'Deriv API error'),{code:msg.error.code,deriv:true}));else p.resolve(msg);}
+  if(msg.msg_type==='tick'&&msg.tick){currentPrice=Number(msg.tick.quote);$('price').textContent=Number.isFinite(currentPrice)?currentPrice.toFixed(msg.tick.pip_size||2):'—';}
+  if(msg.msg_type==='balance'&&msg.balance&&!msg.error){c.balance=Number(msg.balance.balance);renderStatus();}
+  if(msg.msg_type==='proposal_open_contract'&&msg.proposal_open_contract){handleContractUpdate(msg.proposal_open_contract);cpmOnContract(msg.proposal_open_contract);}
+  if(msg.error&&!msg.req_id)log('API stream error: '+msg.error.message);
+}
+async function derivApi(path,options={}){
+  if(!patToken)throw Object.assign(new Error('Paste your Deriv Personal Access Token (PAT) first.'),{status:401});
+  const response=await fetch(DERIV_API_BASE+path,{...options,headers:{...(options.headers||{}),'Content-Type':'application/json','Authorization':'Bearer '+patToken,'Deriv-App-ID':DERIV_APP_ID}});
+  const text=await response.text();let data={};try{data=text?JSON.parse(text):{};}catch{data={message:text.trim()};}
+  if(!response.ok){const m=(Array.isArray(data.errors)&&data.errors[0]&&data.errors[0].message)||data.error||data.message||('Deriv API error '+response.status);throw Object.assign(new Error(response.status===401?'Deriv rejected the PAT ('+m+'). Check the token and its "trade" scope.':m),{status:response.status});}
+  return data;
+}
+function wsType(url){try{const u=new URL(url);if(!/derivws\.com$/.test(u.hostname))return null;if(/\/ws\/demo\/?$/.test(u.pathname))return 'demo';if(/\/ws\/real\/?$/.test(u.pathname))return 'real';}catch{}return null;}
+function closeConnection(reason){const c=conn;conn=null;clearInterval(pingTimer);tickSubscription=null;currentPrice=null;$('price').textContent='—';if(c){c.intentional=true;rejectPending(c,Object.assign(new Error('Connection closed: '+reason),{transport:true}));try{c.socket.close();}catch{}}}
+async function loadAccounts(){const r=await derivApi('/trading/v1/options/accounts');accounts=Array.isArray(r.data)?r.data.filter(a=>a.account_type==='demo'||a.account_type==='real'):[];return accounts;}
+
+async function connect(){
+  if(connecting)return;if(isLive()){log('Already connected to '+conn.account.account_id+'.');return;}
+  connecting=true;renderStatus();
+  try{
+    const pat=$('pat').value.trim();
+    if(!pat)throw new Error('Paste your Deriv Personal Access Token (PAT), then press CONNECT.');
+    patToken=pat;
+    setStatus('Checking Deriv PAT…');
+    await loadAccounts();
+    const list=accounts.filter(a=>a.account_type===selectedType);
+    if(!list.length)throw new Error('No '+selectedType.toUpperCase()+' Options account was returned by Deriv for this login.');
+    const account=list.find(a=>a.account_id===selectedAccountId)||list[0];
+    selectedAccountId=account.account_id;populateAccountSelect();
+    await openAccount(account);
+  }catch(e){handleConnectError(e);}
+  finally{connecting=false;renderStatus();}
+}
+function handleConnectError(e){closeConnection('connection failed');setStatus('Not connected ('+selectedType.toUpperCase()+' selected)\n'+e.message);log('Connection error: '+e.message);if(e.status===401)log('Your Deriv PAT was rejected. Paste a valid PAT and press CONNECT.');renderStatus();}
+
+// Opens an authorised WebSocket for exactly one account and verifies it before trading is allowed.
+async function openAccount(account,{reconnect=false}={}){
+  closeConnection('opening new connection');
+  const epoch=++epochCounter;
+  setStatus((reconnect?'Reconnecting to ':'Connecting to ')+account.account_type.toUpperCase()+' account '+account.account_id+'…');
+  const r=await derivApi('/trading/v1/options/accounts/'+encodeURIComponent(account.account_id)+'/otp',{method:'POST'});
+  const otp={url:r.data&&r.data.url,account:{account_id:account.account_id,account_type:account.account_type,currency:account.currency,balance:account.balance}};
+  if(epoch!==epochCounter)throw new Error('Connection superseded by a newer request.');
+  if(!otp.url)throw new Error('Deriv did not return an authenticated WebSocket URL.');
+  const type=wsType(otp.url);
+  if(type!==account.account_type||!otp.account||otp.account.account_id!==account.account_id||otp.account.account_type!==account.account_type)throw new Error('Account safety check failed: the connection issued does not match the selected '+account.account_type.toUpperCase()+' account. Nothing was traded.');
+  const c={socket:new WebSocket(otp.url),epoch,pending:new Map(),account:{...otp.account},wsType:type,verified:false,balance:null,loginid:null,intentional:false};
+  conn=c;
+  c.socket.onmessage=ev=>onSocketMessage(c,ev);
+  c.socket.onclose=()=>onSocketClosed(c);
+  c.socket.onerror=()=>{if(c===conn)log('WebSocket network error.');};
+  await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error('Authenticated WebSocket connection timed out')),15000);c.socket.addEventListener('open',()=>{clearTimeout(timer);resolve();},{once:true});c.socket.addEventListener('close',()=>{clearTimeout(timer);reject(new Error('Deriv closed the connection before it opened'));},{once:true});});
+  if(c!==conn)throw new Error('Connection superseded by a newer request.');
+  await verifyAccount(c);
+  reconnectAttempts=0;
+  try{await send({balance:1,subscribe:1},15000,c);}catch(e){log('Live balance stream unavailable: '+e.message+' (balance is still verified before every purchase).');}
+  clearInterval(pingTimer);pingTimer=setInterval(()=>{if(c===conn)send({ping:1},10000,c).catch(()=>{});},30000);
+  log((reconnect?'Reconnected':'Connected')+' to '+(c.account.account_type==='real'?'REAL':'DEMO')+' account '+c.account.account_id+' — balance '+Number(c.balance).toFixed(2)+' '+c.account.currency+'.');
+  renderStatus();
+  await subscribeTicks();
+  await loadOfferings();
+  if(reconnect)await resumeTracking();
+}
+// Asks Deriv (over this socket) which account it is and what it holds. Blocks trading on any mismatch.
+async function verifyAccount(c){
+  const r=await send({balance:1},15000,c);
+  const b=r.balance||{};
+  if(!b.currency||String(b.currency).toUpperCase()!==String(c.account.currency).toUpperCase())throw new Error('Account verification failed: Deriv reports currency '+(b.currency||'?')+' but '+c.account.account_id+' uses '+c.account.currency+'.');
+  if(b.loginid&&String(b.loginid).toUpperCase()!==String(c.account.account_id).toUpperCase())throw new Error('Account verification failed: the connection belongs to '+b.loginid+', not the selected account '+c.account.account_id+'. Trading blocked.');
+  if(c.wsType!==selectedType||c.account.account_type!==selectedType||c.account.account_id!==selectedAccountId)throw new Error('Account verification failed: the connection no longer matches the account selected in KIPCORE.');
+  c.balance=Number(b.balance);c.loginid=b.loginid||null;c.verified=true;c.verifiedAt=Date.now();renderStatus();
+  return c.balance;
+}
+function onSocketClosed(c){
+  if(c!==conn||c.intentional)return;
+  conn=null;clearInterval(pingTimer);tickSubscription=null;
+  rejectPending(c,Object.assign(new Error('WebSocket connection closed'),{transport:true}));
+  if(automationOn)stopAutomation('Connection lost');
+  log('Connection to '+c.account.account_id+' lost. Automation stopped. No order will be re-sent automatically.');
+  renderStatus();
+  if(reconnectAttempts>=3){setStatus('Disconnected from '+c.account.account_id+'. Press CONNECT.');log('Automatic reconnection gave up after 3 attempts. Check open contracts on Deriv.');return;}
+  const delay=[2000,5000,10000][reconnectAttempts++];
+  setStatus('Connection lost. Reconnecting to the SAME account ('+c.account.account_id+') in '+delay/1000+'s…');
+  clearTimeout(reconnectTimer);
+  reconnectTimer=setTimeout(async()=>{if(conn||connecting)return;if(c.account.account_id!==selectedAccountId||c.account.account_type!==selectedType)return;connecting=true;renderStatus();try{await openAccount(c.account,{reconnect:true});}catch(e){log('Reconnect failed: '+e.message);if(!conn){setStatus('Disconnected. Press CONNECT.');}}finally{connecting=false;renderStatus();}},delay);
+}
+// After a reconnect: resubscribe to contracts we are tracking and find any purchase whose confirmation was lost.
+async function resumeTracking(){
+  const pair=activePair;if(!pair)return;
+  if(pair.accountId!==conn.account.account_id){log('Tracked pair belongs to a different account; not resuming its tracking here.');return;}
+  for(const leg of Object.values(pair.legs))if(leg.contractId&&!leg.settled)watchContract(leg.contractId);
+  if(Object.values(pair.legs).some(l=>l.status==='unknown'))await reconcileUnknownLegs(pair);
+}
+async function reconcileUnknownLegs(pair){
+  let list=[];try{const r=await send({portfolio:1});list=(r.portfolio&&r.portfolio.contracts)||[];}catch(e){log('Could not read open positions to reconcile: '+e.message);return;}
+  const used=new Set(Object.values(pair.legs).map(l=>String(l.contractId||'')));
+  for(const leg of Object.values(pair.legs)){if(leg.status!=='unknown')continue;
+    const match=list.find(x=>!used.has(String(x.contract_id))&&String(x.contract_type||'').toUpperCase()===leg.contractType&&Number(x.purchase_time||0)>=Math.floor(pair.sentAt/1000)-10);
+    if(match){leg.contractId=String(match.contract_id);leg.status='open';leg.buyPrice=Number(match.buy_price);used.add(leg.contractId);log(leg.label+' leg was in fact purchased (found on Deriv after reconnect): contract '+leg.contractId+'.');watchContract(leg.contractId);}
+    else log(leg.label+' leg not found among open positions. It was most likely NOT purchased (a very short contract could also have already settled — check your Deriv statement).');}
+  evaluatePairOutcome(pair);renderLegs();
+}
+async function subscribeTicks(){if(tickSubscription||!isLive())return;try{const r=await send({ticks:$('symbol').value,subscribe:1});tickSubscription=r.subscription?.id||null;if(r.tick){currentPrice=Number(r.tick.quote);$('price').textContent=String(currentPrice);}log('Live price feed subscribed for '+$('symbol').value+'.');}catch(e){log('Price feed error: '+e.message);}}
+
+// ---------- account switching ----------
+async function switchAccount(type,accountId){
+  if(connecting){log('Please wait: a connection is already in progress.');renderStatus();return;}
+  const inFlight=activePair&&Object.values(activePair.legs).some(l=>['quoting','quoted','sending'].includes(l.status));
+  if(inFlight){log('Cannot switch accounts while a purchase is being sent. Wait for Deriv to confirm.');renderStatus();return;}
+  const candidates=accounts.filter(a=>a.account_type===type);
+  if(isLive()&&conn.account.account_type===type&&(!accountId||conn.account.account_id===accountId))return;
+  if(!accounts.length){selectedType=type;selectedAccountId=null;populateAccountSelect();renderStatus();log(type.toUpperCase()+' selected. Press CONNECT.');return;}
+  if(!candidates.length){log('This Deriv login has no '+type.toUpperCase()+' Options account.');renderStatus();return;}
+  const target=candidates.find(a=>a.account_id===accountId)||candidates[0];
+  if(automationOn){stopAutomation('Account switch requested');}
+  clearTimeout(cycleTimer);
+  const openLegs=activePair?Object.values(activePair.legs).filter(l=>l.contractId&&!l.settled):[];
+  if(openLegs.length&&!confirm('Contract(s) '+openLegs.map(l=>l.contractId).join(', ')+' are still open on '+activePair.accountId+'. They will keep running on Deriv but KIPCORE will stop tracking them after the switch. Continue?')){log('Account switch cancelled.');populateAccountSelect();renderStatus();return;}
+  if(type==='real'&&!confirm('Switch to REAL account '+target.account_id+' ('+target.currency+', last balance '+Number(target.balance).toFixed(2)+')?\n\nAll trades after this point use REAL MONEY. Automation is stopped and will not restart by itself.')){log('Switch to REAL cancelled. Staying on '+(conn?conn.account.account_id:'current selection')+'.');populateAccountSelect();renderStatus();return;}
+  if(openLegs.length){activePair=null;cycleBusy=false;renderLegs();}
+  selectedType=type;selectedAccountId=target.account_id;
+  sessionNet=0;completedPairs=0;martingaleLevel=0;currentStakes=[...baseStakes];
+  clearHalt(true);
+  log('Switching to '+type.toUpperCase()+' account '+target.account_id+'. Session counters reset for the new account.');
+  connecting=true;closeConnection('account switch');populateAccountSelect();renderStatus();updateMetrics();
+  try{await loadAccounts();const fresh=accounts.find(a=>a.account_id===target.account_id&&a.account_type===type);if(!fresh)throw new Error('Account '+target.account_id+' is no longer available.');await openAccount(fresh);}
+  catch(e){handleConnectError(e);}
+  finally{connecting=false;renderStatus();}
+}
+
+// ---------- trading ----------
+function validateInputs(){if(!isLive())throw new Error('Connect and verify the selected Deriv account first.');if(!$('c1').value||!$('c2').value)throw new Error('Choose both contract types.');normalizeBarrierInputs();validateTradeTypes();for(let i=1;i<=2;i++){const duration=Number($('duration'+i).value);if(!Number.isFinite(duration)||duration<1)throw new Error('Position '+i+' duration must be at least 1.');}for(let i=1;i<=2;i++){const s=Number($('s'+i).value);if(!Number.isFinite(s)||s<=0)throw new Error('Position '+i+' stake must be greater than zero.');const type=$('c'+i).value,barrier=$('b'+i).value.trim();if(BARRIER_TYPES.includes(type)&&!barrier)throw new Error('Position '+i+' ('+type+') requires a barrier.');if(DIGIT_TYPES.includes(type)&&(!/^\d$/.test(barrier)))throw new Error('Position '+i+' digit barrier must be one digit from 0 to 9.');if(barrier&&!/^[+-]?\d+(\.\d+)?$/.test(barrier))throw new Error('Position '+i+' barrier must be a number.');}validateExtraContractInputs();}
+// Re-verifies, over the live socket, that we are on the selected account. Called before EVERY purchase.
+async function verifyBeforeTrade(c){
+  if(!c||c!==conn||!isLive(c))throw new Error('Not connected to the selected account.');
+  if(c.account.account_id!==selectedAccountId||c.account.account_type!==selectedType||c.wsType!==selectedType)throw new Error('Selected account and live connection do not match. Trade blocked.');
+  return verifyAccount(c);
+}
+function proposalRequest(n,stake,currency){const req={proposal:1,amount:Number(Number(stake).toFixed(2)),basis:'stake',contract_type:$('c'+n).value,currency,underlying_symbol:$('symbol').value,duration:Number($('duration'+n).value),duration_unit:$('unit'+n).value};const b=$('b'+n).value.trim();if(b)req.barrier=b;applyExtraContractParams(req,$('lb'+n).value.trim());return req;}
+async function watchContract(contractId){try{const r=await send({proposal_open_contract:1,contract_id:Number(contractId),subscribe:1});if(r.proposal_open_contract)handleContractUpdate(r.proposal_open_contract);}catch(e){log('Could not monitor contract '+contractId+': '+e.message+'. Check the Deriv account manually.');}}
+function handleContractUpdate(c){const id=String(c.contract_id||'');if(!id)return;const pair=activePair;if(!pair)return;const leg=Object.values(pair.legs).find(l=>l.contractId===id);if(!leg)return;
+  if(c.is_sold||c.status==='won'||c.status==='lost'||c.status==='sold'){if(!leg.settled){leg.settled=true;leg.profit=Number(c.profit)||0;leg.status=c.status==='won'||c.status==='lost'||c.status==='sold'?c.status:'sold';log(leg.label+' leg (Position #'+leg.n+', contract '+id+') settled: '+leg.status+', result '+money(leg.profit,pair.currency)+'.');pair.profit+=leg.profit;sessionNet+=leg.profit;updateMetrics();renderLegs();checkPairFinished(pair);}}
+  else{leg.liveProfit=c.profit!=null?Number(c.profit):leg.liveProfit;leg.validToSell=!!c.is_valid_to_sell;renderLegs();}}
+
+async function runPair(source='manual'){
+  if(cycleBusy)throw new Error('A pair is already being processed.');
+  if(entriesHalted)throw new Error('Entries are halted: '+haltReason+'. Resolve it in the recovery panel first.');
+  cycleBusy=true;updateButtons();clearTimeout(cycleTimer); // lock FIRST so a double click cannot start a second pair
+  const c=conn;
+  let pair=null;
+  try{
+    validateInputs();
+    const stakes=source==='manual'?[Number($('s1').value),Number($('s2').value)]:[...currentStakes];
+    pair={id:++pairSeq,source,accountId:c.account.account_id,accountType:c.account.account_type,currency:c.account.currency,profit:0,startedAt:Date.now(),sentAt:0,confirmed:false,partial:false,legs:{}};
+    for(const def of LEGS)pair.legs[def.key]={...def,stake:stakes[def.n-1],contractType:$('c'+def.n).value,barrier:$('b'+def.n).value.trim(),barrier2:$('lb'+def.n).value.trim(),status:'quoting',contractId:null,settled:false,profit:0};
+    activePair=pair;renderLegs();
+    log('Starting '+source+' pair #'+pair.id+' on '+pair.accountType.toUpperCase()+' account '+pair.accountId+'.');
+    // Both legs are quoted and bought on the SAME authenticated socket (c); each leg keeps its own duration in its proposal.
+    // 1) Verify the account and quote both legs all in parallel (no extra round-trip). If anything fails, NOTHING is bought.
+    const quotesP=Promise.allSettled(LEGS.map(def=>send(proposalRequest(def.n,stakes[def.n-1],pair.currency),15000,c)));
+    const verified=await Promise.allSettled([verifyBeforeTrade(c)]);
+    const quotes=await quotesP;
+    if(verified[0].status==='rejected'){for(const l of Object.values(pair.legs))l.status='notsent';throw verified[0].reason;}
+    const balance=verified[0].value;
+    const quoteErr=quotes.map((q,i)=>q.status==='rejected'?LEGS[i].label+': '+q.reason.message:(!q.value.proposal?.id?LEGS[i].label+': no quote returned':null)).filter(Boolean);
+    if(quoteErr.length){for(const l of Object.values(pair.legs))l.status='notsent';throw new Error('Quote failed, so neither leg was bought ('+quoteErr.join('; ')+').');}
+    LEGS.forEach((def,i)=>{pair.legs[def.key].proposal=quotes[i].value.proposal;pair.legs[def.key].status='quoted';});
+    const total=LEGS.reduce((s,def)=>s+Number(pair.legs[def.key].proposal.ask_price),0);
+    if(Number.isFinite(balance)&&total>balance){for(const l of Object.values(pair.legs))l.status='notsent';throw new Error('Insufficient balance for both legs ('+money(total,pair.currency)+' needed, '+money(balance,pair.currency)+' available). Neither leg was bought.');}
+    // 2) Final synchronous safety check, then send BOTH buy orders back-to-back in the same instant.
+    if(c!==conn||!isLive(c)||c.account.account_id!==selectedAccountId||c.account.account_type!==selectedType){for(const l of Object.values(pair.legs))l.status='notsent';throw new Error('Account changed or connection dropped before sending. Neither leg was bought.');}
+    const simulate=$('simFail').checked&&c.account.account_type==='demo'&&c.wsType==='demo'&&selectedType==='demo';
+    const buyReqs=LEGS.map(def=>{const p=pair.legs[def.key].proposal;let price=Number(p.ask_price);if(simulate&&def.key==='sell')price=0;return {buy:p.id,price};});
+    pair.sentAt=Date.now();
+    // Both buy writes go out on the same socket in one synchronous block; the BUY reply is NOT awaited before the SELL write.
+    const fired=sendConcurrent(buyReqs,20000,c);const promises=fired.promises;
+    {const [t0,t1]=fired.sentAt;log('BUY BOTH timing: BUY submitted at '+t0.toFixed(3)+' ms, SELL submitted at '+t1.toFixed(3)+' ms on the same connection (page clock) — submission gap '+(t1-t0).toFixed(3)+' ms.');}
+    for(const def of LEGS)pair.legs[def.key].status='sending';
+    renderLegs();
+    log('Both buy orders sent together'+(simulate?' (TEST: SELL leg deliberately priced to be rejected by Deriv)':'')+'. Waiting for Deriv to confirm BOTH…');
+    const results=await Promise.allSettled(promises);
+    results.forEach((r,i)=>{const leg=pair.legs[LEGS[i].key];
+      if(r.status==='fulfilled'&&r.value.buy?.contract_id){leg.contractId=String(r.value.buy.contract_id);leg.buyPrice=Number(r.value.buy.buy_price);leg.status='open';if(Number.isFinite(Number(r.value.buy.balance_after))&&c===conn){c.balance=Number(r.value.buy.balance_after);}log(leg.label+' leg (Position #'+leg.n+', '+leg.contractType+') CONFIRMED by Deriv: contract '+leg.contractId+', price '+money(leg.buyPrice,pair.currency)+'.');}
+      else if(r.status==='rejected'&&r.reason&&r.reason.deriv){leg.status='failed';leg.error=r.reason.message;log(leg.label+' leg (Position #'+leg.n+') FAILED — Deriv rejected the purchase: '+leg.error);}
+      else{leg.status='unknown';leg.error=r.status==='rejected'?r.reason.message:'Deriv reply had no contract ID';log(leg.label+' leg (Position #'+leg.n+') UNCONFIRMED: '+leg.error+'. It will NOT be re-sent.');}});
+    renderLegs();renderStatus();
+    logOpeningTimes(pair,results,fired);
+    for(const leg of Object.values(pair.legs))if(leg.contractId)watchContract(leg.contractId);
+    evaluatePairOutcome(pair);
+  }catch(e){
+    if(pair&&!Object.values(pair.legs).some(l=>l.contractId||l.status==='unknown')){for(const l of Object.values(pair.legs))if(['quoting','quoted','sending'].includes(l.status))l.status='notsent';renderLegs();cycleBusy=false;updateButtons();}
+    else if(!pair){cycleBusy=false;updateButtons();}
+    throw e;
+  }
+}
+// Reports each contract's own Deriv-recorded purchase time and transaction ID, plus the measured gap between the two
+// confirmations. Deriv stamps purchase_time/start_time in whole epoch seconds, so the server-side difference is only
+// exact to 1000 ms; it is never reported as "identical" — a 0 ms server difference means "same second", nothing finer.
+function logOpeningTimes(pair,results,fired){
+  const info=results.map((r,i)=>{const b=r.status==='fulfilled'&&r.value.buy?r.value.buy:null;const leg=pair.legs[LEGS[i].key];
+    const pt=b?Number(b.purchase_time):NaN,st=b?Number(b.start_time):NaN,rx=fired.receivedAt[i],tx=fired.sentAt[i];
+    leg.serverPurchaseTime=Number.isFinite(pt)?pt:null;leg.serverStartTime=Number.isFinite(st)?st:null;leg.transactionId=b&&b.transaction_id!=null?String(b.transaction_id):null;leg.confirmedAfterMs=Number.isFinite(rx)&&Number.isFinite(tx)?rx-tx:null;
+    if(b)log(LEGS[i].label+' contract '+leg.contractId+' — Deriv server purchase time '+(Number.isFinite(pt)?new Date(pt*1000).toISOString().slice(11,19)+' UTC ('+pt+')':'not returned')+(Number.isFinite(st)&&st!==pt?', start time '+new Date(st*1000).toISOString().slice(11,19)+' UTC ('+st+')':'')+(leg.transactionId?', transaction '+leg.transactionId:'')+(leg.confirmedAfterMs!=null?', confirmation received '+leg.confirmedAfterMs.toFixed(1)+' ms after submission':'')+'.');
+    return {pt,st,rx,tx:leg.transactionId};});
+  if(!info.every(x=>Number.isFinite(x.pt)))return;
+  const serverDiffMs=Math.abs(info[1].pt-info[0].pt)*1000,startDiffMs=Number.isFinite(info[0].st)&&Number.isFinite(info[1].st)?Math.abs(info[1].st-info[0].st)*1000:null,rxDiff=Math.abs(info[1].rx-info[0].rx);
+  const first=info[0].rx<=info[1].rx?'BUY':'SELL';
+  pair.openingDiffMs={server:serverDiffMs,start:startDiffMs,confirmations:rxDiff};
+  log('OPENING-TIME DIFFERENCE (Deriv server): '+serverDiffMs+' ms by purchase time'+(startDiffMs!=null&&startDiffMs!==serverDiffMs?', '+startDiffMs+' ms by contract start time':'')+'. Deriv records these to the whole second, so '+(serverDiffMs===0?'both contracts opened within the same server second — Deriv does not report anything finer, so this is not proof of identical opening times.':'the two contracts opened in different server seconds.'));
+  log('Measured gap between the two Deriv confirmations: '+rxDiff.toFixed(1)+' ms ('+first+' confirmed first'+(info[0].tx&&info[1].tx?'; transaction IDs '+info[0].tx+' / '+info[1].tx:'')+'). This is the finest real timing available and is the best estimate of how far apart Deriv processed the two purchases.');
+}
+// Decides whether the pair is a confirmed hedge, a partial pair, or nothing at all.
+function evaluatePairOutcome(pair){
+  const legs=Object.values(pair.legs);
+  const open=legs.filter(l=>l.contractId),failed=legs.filter(l=>l.status==='failed'),unknown=legs.filter(l=>l.status==='unknown');
+  if(open.length===legs.length){pair.partial=false;if(!pair.confirmed){pair.confirmed=true;log('PAIR #'+pair.id+' OPENED — Deriv confirmed BOTH contracts: BUY '+pair.legs.buy.contractId+' / SELL '+pair.legs.sell.contractId+'.');}hideRecovery();updateButtons();return;}
+  if(open.length===0&&unknown.length===0){activePair=pair;cycleBusy=false;updateButtons();if(automationOn)stopAutomation('Both legs were rejected by Deriv');log('Pair #'+pair.id+': neither contract was purchased.');return;}
+  pair.partial=true;
+  const reason=unknown.length&&!failed.length?'a purchase was not confirmed':'only one leg of the pair was purchased';
+  haltEntries('Pair #'+pair.id+': '+reason);
+  showRecovery(pair);
+}
+function checkPairFinished(pair){if(activePair!==pair)return;const opened=Object.values(pair.legs).filter(l=>l.contractId);if(!opened.length||opened.some(l=>!l.settled))return;if(Object.values(pair.legs).some(l=>l.status==='unknown'))return;finishPair(pair);}
+function finishPair(pair){if(activePair!==pair)return;
+  if(pair.partial||!pair.confirmed){log('UNMATCHED CONTRACT SETTLED — pair #'+pair.id+' was NOT a complete hedge. Result: '+money(pair.profit,pair.currency)+'. Session net: '+money(sessionNet)+'. Entries remain halted until you press Resume entries.');cycleBusy=false;showRecovery(pair);updateMetrics();return;}
+  completedPairs++;log('PAIR COMPLETE — combined result: '+money(pair.profit,pair.currency)+'. Session net: '+money(sessionNet)+'.');
+  if(automationOn&&$('marti').checked){if(pair.profit<0){const max=Math.max(0,Math.min(5,Number($('maxLevel').value)||0));if(martingaleLevel<max){martingaleLevel++;const mult=Math.max(1,Math.min(5,Number($('multiplier').value)||2));currentStakes=baseStakes.map(x=>Number((x*Math.pow(mult,martingaleLevel)).toFixed(2)));log('Martingale level '+martingaleLevel+'; next stakes '+currentStakes.map(x=>money(x)).join(' / ')+'.');}else if($('afterMax').value==='reset'){martingaleLevel=0;currentStakes=[...baseStakes];log('Martingale max reached; stakes reset.');}else{stopAutomation('Martingale maximum level reached');}}else{martingaleLevel=0;currentStakes=[...baseStakes];}}
+  cycleBusy=false;updateMetrics();
+  if($('risk').checked){const target=Number($('target').value)||0,stop=Number($('stop').value)||0;if(target>0&&sessionNet>=target){stopAutomation('Target profit reached');return;}if(stop>0&&sessionNet<=-stop){stopAutomation('Stop loss reached');return;}}
+  const maxPairs=Number($('number1').value)||0;if(maxPairs>0&&completedPairs>=maxPairs){stopAutomation('Maximum pair count reached');return;}
+  if(automationOn){if(waitingExternal){updateMetrics();return;}scheduleNext();}}
+function scheduleNext(){clearTimeout(cycleTimer);const delays=[];for(const [id,box] of [['x1','trigger1'],['x2','trigger2'],['x3','trigger3']])if($(box).checked){const d=Number($(id).value);if(Number.isFinite(d)&&d>=1)delays.push(d);}if(!delays.length){stopAutomation('No automatic trigger is enabled');return;}const seconds=Math.min(...delays);log('Next pair scheduled in '+seconds+' second(s).');cycleTimer=setTimeout(()=>{if(automationOn&&!waitingExternal&&!cycleBusy&&!entriesHalted)runPair('automatic').catch(e=>{log('Automatic pair error: '+e.message);stopAutomation('Trading error');});},seconds*1000);}
+function stopAutomation(reason='Stopped by user'){const was=automationOn;automationOn=false;waitingExternal=false;clearTimeout(cycleTimer);$('activate').textContent='START AUTOMATION';if(was||reason==='Stopped by user')log('Automation stopped: '+reason+'.');updateMetrics();}
+
+// ---------- incomplete pair handling ----------
+function haltEntries(reason){entriesHalted=true;haltReason=reason;clearTimeout(cycleTimer);if(automationOn)stopAutomation('Entries halted — '+reason);log('NEW ENTRIES HALTED: '+reason+'. This is NOT a complete hedge.');updateMetrics();}
+function clearHalt(silent){entriesHalted=false;haltReason='';hideRecovery();if(!silent)log('Entries resumed by user.');updateMetrics();}
+function unmatched(pair){const legs=Object.values(pair.legs);const opened=legs.filter(l=>l.contractId);const missing=legs.filter(l=>!l.contractId);return {opened,missing};}
+function showRecovery(pair){const {opened,missing}=unmatched(pair);const d=$('recDetail');const lines=[];
+  for(const l of missing)lines.push((l.status==='unknown'?'UNCONFIRMED':'FAILED')+': '+l.label+' leg (Position #'+l.n+', '+l.contractType+')'+(l.error?' — '+l.error:''));
+  for(const l of opened)lines.push((l.settled?'SETTLED':'OPEN, UNHEDGED')+': '+l.label+' leg (Position #'+l.n+') — contract ID '+l.contractId+(l.settled?' — result '+money(l.profit,pair.currency):''));
+  lines.push('Account: '+pair.accountType.toUpperCase()+' '+pair.accountId);
+  d.style.whiteSpace='pre-line';d.textContent=lines.join('\n');
+  const openUnmatched=opened.filter(l=>!l.settled);
+  $('recSell').disabled=!openUnmatched.length||!isLive()||pair.accountId!==(conn&&conn.account.account_id);
+  $('recBuyMissing').disabled=!openUnmatched.length||!missing.some(l=>l.status==='failed')||!isLive()||pair.accountId!==(conn&&conn.account.account_id);
+  $('recResume').disabled=openUnmatched.length>0&&!pair.confirmed;
+  $('recTitle').textContent=pair.confirmed?'HEDGE RECOVERED — press Resume entries to continue':'INCOMPLETE PAIR — NEW ENTRIES STOPPED';
+  $('recovery').classList.add('show');}
+function hideRecovery(){$('recovery').classList.remove('show');}
+$('recSell').addEventListener('click',async()=>{const pair=activePair;if(!pair)return;const leg=unmatched(pair).opened.find(l=>!l.settled);if(!leg)return;if(!confirm('Sell '+leg.label+' contract '+leg.contractId+' now at market price on '+pair.accountType.toUpperCase()+' account '+pair.accountId+'?'))return;$('recSell').disabled=true;try{await verifyBeforeTrade(conn);if(conn.account.account_id!==pair.accountId)throw new Error('Connected account differs from the contract account.');const st=await send({proposal_open_contract:1,contract_id:Number(leg.contractId)});const poc=st.proposal_open_contract||{};if(poc.is_sold){log('Contract '+leg.contractId+' is already closed.');handleContractUpdate(poc);return;}if(!poc.is_valid_to_sell)throw new Error('Deriv does not allow selling this contract right now'+(poc.validation_error?': '+poc.validation_error:'')+'. Keep it open or try again shortly.');const r=await send({sell:Number(leg.contractId),price:0});log('Sold unmatched '+leg.label+' contract '+leg.contractId+' for '+money(r.sell?.sold_for,pair.currency)+'. Waiting for final settlement…');}catch(e){log('Sell failed: '+e.message);}finally{showRecovery(pair);}});
+$('recBuyMissing').addEventListener('click',async()=>{const pair=activePair;if(!pair)return;const {opened,missing}=unmatched(pair);const leg=missing.find(l=>l.status==='failed');if(!leg||!opened.some(l=>!l.settled))return;if(!confirm('Buy the missing '+leg.label+' leg ('+leg.contractType+', stake '+money(leg.stake,pair.currency)+') with a FRESH quote on '+pair.accountType.toUpperCase()+' account '+pair.accountId+'? Entry price and expiry will differ from the open leg.'))return;$('recBuyMissing').disabled=true;try{const c=conn;await verifyBeforeTrade(c);if(c.account.account_id!==pair.accountId)throw new Error('Connected account differs from the pair account.');const req={proposal:1,amount:Number(Number(leg.stake).toFixed(2)),basis:'stake',contract_type:leg.contractType,currency:pair.currency,underlying_symbol:$('symbol').value,duration:Number($('duration'+leg.n).value),duration_unit:$('unit'+leg.n).value};if(leg.barrier)req.barrier=leg.barrier;applyExtraContractParams(req,leg.barrier2||'');const q=await send(req,15000,c);leg.status='sending';leg.error=null;renderLegs();let r;try{r=await send({buy:q.proposal.id,price:Number(q.proposal.ask_price)},20000,c);}catch(e){leg.status=e.deriv?'failed':'unknown';leg.error=e.message;throw e;}leg.contractId=String(r.buy.contract_id);leg.buyPrice=Number(r.buy.buy_price);leg.status='open';log('Missing '+leg.label+' leg bought: contract '+leg.contractId+'. Hedge recovered.');watchContract(leg.contractId);evaluatePairOutcome(pair);$('recovery').classList.add('show');showRecovery(pair);}catch(e){log('Buying the missing leg failed: '+e.message);renderLegs();showRecovery(pair);}});
+$('recPortfolio').addEventListener('click',async()=>{if(!isLive()){log('Connect to the account first to check open positions.');return;}try{const r=await send({portfolio:1});const list=(r.portfolio&&r.portfolio.contracts)||[];log('Open positions on '+conn.account.account_id+': '+(list.length?list.map(x=>'#'+x.contract_id+' '+(x.contract_type||'')+' '+money(x.buy_price)).join(', '):'none')+'.');if(activePair&&Object.values(activePair.legs).some(l=>l.status==='unknown'))await reconcileUnknownLegs(activePair);}catch(e){log('Could not read open positions: '+e.message);}});
+$('recResume').addEventListener('click',()=>{const pair=activePair;if(pair){const {opened}=unmatched(pair);const openUnmatched=opened.filter(l=>!l.settled);if(openUnmatched.length&&!pair.confirmed){log('An unmatched contract is still open. Sell it, complete the hedge, or wait for it to settle first.');return;}if(Object.values(pair.legs).some(l=>l.status==='unknown')&&!confirm('One purchase was never confirmed by Deriv. Have you checked your Deriv statement/open positions and are you sure nothing unexpected is open?'))return;if(pair.confirmed&&opened.some(l=>!l.settled)){pair.partial=false;clearHalt(false);log('Recovered hedge is tracked until it settles; new entries start after it settles.');return;}activePair=null;renderLegs();}cycleBusy=false;clearHalt(false);});
+
+// ---------- Combined Profit Monitor (added feature) ----------
+// Watches one RISE and one FALL contract that the user opened MANUALLY on Deriv, by contract ID. It never buys.
+// Combined net P/L = RISE P/L + FALL P/L, compared in whole cents (so 0.15 + -0.05 is exactly +0.10).
+// At EXACTLY +0.10 (not below, not above), BOTH contracts are sold together (sell at market, same socket, back-to-back writes), then each
+// close is verified with Deriv. A contract is never sold on its own profit. Nothing is sold unless Deriv reports
+// BOTH contracts as valid to sell. Contracts Deriv does not resell before expiry (e.g. tick contracts) are refused.
+const CPM_TARGET_CENTS=10; // EXACT target: closes only when combined net P/L is exactly +0.10
+const CPM_TYPES={rise:['CALL','CALLE'],fall:['PUT','PUTE']};
+const CPM_STALE_MS=2500,CPM_FRESH_MS=5000,CPM_MAX_RETRIES=600; // retry a refused sell every 1 s for up to 10 min (the contract usually settles first)
+let cpm=null; // {state:'monitoring'|'closing'|'done'|'stopped',accountId,accountType,currency,conn,legs:{rise,fall},timer,paused,notice}
+function cpmCents(v){return Math.round(Number(v)*100);}
+function cpmFmt(cents,c){return (cents>0?'+':'')+money(cents/100,c);}
+function cpmLegList(){return cpm?[cpm.legs.rise,cpm.legs.fall]:[];}
+function cpmActive(){return !!(cpm&&(cpm.state==='monitoring'||cpm.state==='closing'));}
+function cpmConn(){return cpm&&isLive()&&conn.account.account_id===cpm.accountId?conn:null;}
+function cpmWait(ms){return new Promise(r=>setTimeout(r,ms));}
+function cpmIsClosedPoc(p){return !!(p&&(p.is_sold||p.status==='sold'||p.status==='won'||p.status==='lost'));}
+function cpmFinal(p){return {status:p.is_sold&&(!p.status||p.status==='open')?'sold':(p.status==='open'&&p.is_expired?'expired':(p.status||'closed')),isSold:!!p.is_sold,profit:Number(p.profit),sellPrice:p.sell_price!=null?Number(p.sell_price):null,sellTime:p.sell_time||null};}
+// Returns why a contract cannot be monitored for a combined close, or null when it can.
+function cpmEligibility(key,id,p,c){const label=key.toUpperCase();
+  if(!p||String(p.contract_id||'')!==String(id))return label+' contract '+id+' was not found on the connected account '+c.account.account_id+'.';
+  const t=String(p.contract_type||'').toUpperCase(),other=key==='rise'?'fall':'rise';
+  if(!CPM_TYPES[key].includes(t))return label+' contract '+id+' is '+(t||'an unknown type')+', not a '+(key==='rise'?'Rise (CALL)':'Fall (PUT)')+' contract.'+(CPM_TYPES[other].includes(t)?' The RISE and FALL IDs look swapped.':'');
+  if(cpmIsClosedPoc(p))return label+' contract '+id+' is already closed on Deriv ('+(p.status||'sold')+').';
+  if(p.is_expired)return label+' contract '+id+' has already expired.';
+  if(p.tick_count||/not offered/i.test(String(p.validation_error||'')))return label+' contract '+id+': Deriv does not allow this contract to be sold before expiry'+(p.tick_count?' (tick-duration contract)':'')+(p.validation_error?' — '+String(p.validation_error).replace(/\.$/,''):'')+'. It is not monitored for an early close.';
+  return null;}
+function cpmNewLeg(key,id,p){return {key,label:key.toUpperCase(),contractId:String(id),contractType:String(p.contract_type||'').toUpperCase(),buyPrice:Number(p.buy_price),profit:null,bid:null,validToSell:false,validationError:'',lastUpdate:0,subId:null,polling:false,final:null,sell:null,sellError:null};}
+
+async function cpmStart(){
+  if(cpmActive()){log('Combined monitor is already running.');return;}
+  if(!isLive())throw new Error('connect to your Deriv account first.');
+  const ids={rise:$('cpmRiseId').value.trim(),fall:$('cpmFallId').value.trim()};
+  for(const k of ['rise','fall'])if(!/^\d+$/.test(ids[k]))throw new Error('enter the '+k.toUpperCase()+' contract ID (digits only, as shown in your Deriv positions).');
+  if(ids.rise===ids.fall)throw new Error('the RISE and FALL contract IDs must be different.');
+  const c=conn;$('cpmStart').disabled=true;
+  try{
+    const replies=await Promise.all(['rise','fall'].map(k=>send({proposal_open_contract:1,contract_id:Number(ids[k])},15000,c)));
+    const pocs={rise:replies[0].proposal_open_contract,fall:replies[1].proposal_open_contract};
+    const errs=['rise','fall'].map(k=>cpmEligibility(k,ids[k],pocs[k],c)).filter(Boolean);
+    if(errs.length)throw new Error(errs.join(' '));
+    if(c!==conn||!isLive(c))throw new Error('the connection changed while checking the contracts.');
+    cpm={state:'monitoring',accountId:c.account.account_id,accountType:c.account.account_type,currency:c.account.currency,conn:c,legs:{rise:cpmNewLeg('rise',ids.rise,pocs.rise),fall:cpmNewLeg('fall',ids.fall,pocs.fall)},timer:null,paused:false,notice:''};
+    const ur=pocs.rise.underlying||pocs.rise.underlying_symbol,uf=pocs.fall.underlying||pocs.fall.underlying_symbol;
+    log('Combined monitor STARTED on '+cpm.accountType.toUpperCase()+' account '+cpm.accountId+': RISE '+ids.rise+' ('+cpm.legs.rise.contractType+(ur?' '+ur:'')+') + FALL '+ids.fall+' ('+cpm.legs.fall.contractType+(uf?' '+uf:'')+'). BOTH close only when combined net P/L is exactly +0.10. This monitor never buys.');
+    if(ur&&uf&&ur!==uf)log('Combined monitor note: the two contracts are on different symbols ('+ur+' / '+uf+').');
+    cpmOnContract(pocs.rise);cpmOnContract(pocs.fall);
+    if(cpm.state==='monitoring'){for(const l of cpmLegList())cpmSubscribe(l,c);cpm.timer=setInterval(cpmWatchdog,1000);}
+  }finally{cpmRender();}
+}
+function cpmSubscribe(leg,c){const m=cpm;
+  send({proposal_open_contract:1,contract_id:Number(leg.contractId),subscribe:1},15000,c)
+    .then(r=>{const id=r.subscription&&r.subscription.id;if(cpm===m&&m.state==='monitoring')leg.subId=id||null;else if(id)send({forget:id},10000,c).catch(()=>{});})
+    .catch(e=>{if(cpm!==m||m.state!=='monitoring')return;if(e.code==='AlreadySubscribed')return; // the existing tracker already streams this contract to us
+      log('Combined monitor: live stream for '+leg.label+' '+leg.contractId+' unavailable ('+e.message+'); polling Deriv every few seconds instead.');});}
+// Keeps prices fresh (polls a contract whose stream went quiet), and handles reconnects and account changes.
+function cpmWatchdog(){if(!cpm||cpm.state!=='monitoring')return;
+  if(!isLive()){if(!cpm.paused){cpm.paused=true;log('Combined monitor paused: not connected. It resumes on the same account after reconnecting. Nothing is sold while disconnected.');}cpmRender();return;}
+  if(conn.account.account_id!==cpm.accountId){cpmStop('the connected account changed to '+conn.account.account_id);return;}
+  if(cpm.conn!==conn){cpm.conn=conn;for(const l of cpmLegList()){l.subId=null;cpmSubscribe(l,conn);}if(cpm.paused)log('Combined monitor resumed on '+cpm.accountId+'.');}
+  cpm.paused=false;
+  const now=Date.now();
+  for(const l of cpmLegList())if(!l.final&&!l.polling&&now-l.lastUpdate>CPM_STALE_MS){l.polling=true;send({proposal_open_contract:1,contract_id:Number(l.contractId)},10000,conn).catch(()=>{}).finally(()=>{l.polling=false;});}
+  cpmRender();}
+// Called for every proposal_open_contract message on the live connection (stream updates and poll replies).
+function cpmOnContract(p){if(!cpm||cpm.state==='done'||cpm.state==='stopped'||!p)return;const id=String(p.contract_id||'');const leg=cpmLegList().find(l=>l.contractId===id);if(!leg)return;
+  if(p.profit!=null&&Number.isFinite(Number(p.profit)))leg.profit=Number(p.profit);
+  if(p.bid_price!=null&&Number.isFinite(Number(p.bid_price)))leg.bid=Number(p.bid_price);
+  leg.validToSell=!!p.is_valid_to_sell;leg.validationError=p.validation_error||'';leg.lastUpdate=Date.now();
+  if(cpmIsClosedPoc(p)||p.is_expired)leg.final=cpmFinal(p);
+  cpmEvaluate();}
+function cpmRefresh(legs){const c=cpmConn();if(!c)return;for(const l of legs)if(!l.final&&!l.polling){l.polling=true;send({proposal_open_contract:1,contract_id:Number(l.contractId)},10000,c).catch(()=>{}).finally(()=>{l.polling=false;});}}
+function cpmNotice(key,msg){if(cpm.notice!==key){cpm.notice=key;log('Combined monitor: '+msg);}}
+function cpmEvaluate(){if(!cpm)return;const L=cpmLegList();
+  if(cpm.state==='monitoring'){
+    const ended=L.filter(l=>l.final);
+    if(ended.length){cpm.state='done';cpmFinish();const open=L.filter(l=>!l.final);
+      log('Combined monitor ENDED without a combined close: '+ended.map(l=>l.label+' contract '+l.contractId+' '+l.final.status+' on Deriv ('+money(l.final.profit,cpm.currency)+')').join('; ')+'.'+(open.length?' '+open.map(l=>l.label+' contract '+l.contractId).join(', ')+' was NOT closed on its own and stays open on Deriv.':''));}
+    else if(L.every(l=>l.profit!=null)){const net=cpmCents(L[0].profit)+cpmCents(L[1].profit);
+      if(net===CPM_TARGET_CENTS){const now=Date.now(),stale=L.filter(l=>now-l.lastUpdate>CPM_FRESH_MS);
+        // RULE: combined net P/L of EXACTLY +0.10 (not below, not above) MUST close BOTH together. A stale price is refreshed at once (never used to sell);
+        // Deriv's momentary is_valid_to_sell flag does not block the close — both sells are sent and any refused one is retried.
+        if(stale.length){cpmNotice('stale','target reached, refreshing the Deriv price for '+stale.map(l=>l.label).join(' and ')+' before closing.');cpmRefresh(stale);}
+        else cpmCloseBoth(net);}
+      else cpm.notice='';}}
+  cpmRender();}
+function cpmSellResult(l,r){
+  if(r.status==='fulfilled'&&r.value&&r.value.sell){const s=r.value.sell;l.sell={soldFor:Number(s.sold_for),transactionId:s.transaction_id!=null?String(s.transaction_id):null};l.sellError=null;log(l.label+' contract '+l.contractId+': Deriv ACCEPTED the sell, sold for '+money(l.sell.soldFor,cpm.currency)+(l.sell.transactionId?', transaction '+l.sell.transactionId:'')+'.');}
+  else{l.sellError=r.status==='rejected'?r.reason.message:'Deriv reply had no sell confirmation';log(l.label+' contract '+l.contractId+': sell NOT accepted by Deriv: '+l.sellError);}}
+async function cpmCloseBoth(net){if(!cpm||cpm.state!=='monitoring')return;const m=cpm,L=[m.legs.rise,m.legs.fall];
+  const c=cpmConn();if(!c){cpmNotice('noconn','target reached, but the connection is not ready. Nothing was sold. Retrying after reconnect.');return;}
+  m.state='closing';m.triggerCents=net;cpmRender();
+  log('COMBINED TARGET REACHED: RISE '+cpmFmt(cpmCents(L[0].profit),m.currency)+' + FALL '+cpmFmt(cpmCents(L[1].profit),m.currency)+' = '+cpmFmt(net,m.currency)+' (exactly +0.10). Closing BOTH contracts now: RISE '+L[0].contractId+' + FALL '+L[1].contractId+'.');
+  // Both sell orders are written back-to-back on the same socket, without waiting for either reply.
+  const fired=sendConcurrent(L.map(l=>({sell:Number(l.contractId),price:0})),20000,c);
+  const res=await Promise.allSettled(fired.promises);
+  res.forEach((r,i)=>cpmSellResult(L[i],r));
+  // The close-BOTH decision is already made and MUST be completed: any contract Deriv refused is re-sent every second
+  // until Deriv confirms it sold, or the contract settles on its own (expiry). Nothing is ever left half-closed by choice.
+  const notDone=l=>!l.sell&&!l.final;
+  for(let attempt=1;attempt<=CPM_MAX_RETRIES&&L.some(notDone);attempt++){await cpmWait(1000);
+    for(const l of L){if(!notDone(l))continue;const cc=cpmConn();if(!cc){l.sellError='not connected (waiting to reconnect)';continue;}
+      try{const p=(await send({proposal_open_contract:1,contract_id:Number(l.contractId)},15000,cc)).proposal_open_contract||{};
+        if(cpmIsClosedPoc(p)||p.is_expired){l.final=cpmFinal(p);continue;}
+        if(attempt<=3||attempt%10===0)log(l.label+' contract '+l.contractId+': re-sending the sell (attempt '+attempt+')'+(p.is_valid_to_sell?'':' — Deriv currently reports: '+(p.validation_error||'not sellable right now'))+'.');
+        cpmSellResult(l,{status:'fulfilled',value:await send({sell:Number(l.contractId),price:0},20000,cc)});}
+      catch(e){cpmSellResult(l,{status:'rejected',reason:e});}}}
+  await cpmVerify(m,L);
+  m.state='done';cpmFinish();cpmRender();}
+// Asks Deriv for each contract's actual final state after the sell, and reports it.
+async function cpmVerify(m,L){
+  for(const l of L){for(let i=0;i<6;i++){const cc=cpmConn();if(cc){try{const p=(await send({proposal_open_contract:1,contract_id:Number(l.contractId)},15000,cc)).proposal_open_contract||{};if(cpmIsClosedPoc(p)){l.final=cpmFinal(p);l.verified=true;break;}if(p.is_expired)l.final=cpmFinal(p);}catch(e){l.verifyError=e.message;}}await cpmWait(1000);}}
+  const line=l=>l.label+' '+l.contractId+': '+(l.verified?'CLOSED — Deriv status "'+l.final.status+'"'+(l.final.sellPrice!=null?', sell price '+money(l.final.sellPrice,m.currency):'')+', final P/L '+money(l.final.profit,m.currency):'NOT confirmed closed by Deriv'+(l.sellError?' (sell: '+l.sellError+')':'')+(l.verifyError?' (check: '+l.verifyError+')':''));
+  log('CLOSE VERIFICATION (from Deriv) — '+L.map(line).join(' | ')+'.');
+  if(L.every(l=>l.verified)){m.realisedCents=L.reduce((s,l)=>s+cpmCents(l.final.profit),0);log('BOTH contracts are closed on Deriv. Realised combined P/L: '+cpmFmt(m.realisedCents,m.currency)+' (triggered at '+cpmFmt(m.triggerCents,m.currency)+'). Deriv sets the sell price at execution, so the realised figure can differ slightly from the trigger.');}
+  else log('WARNING: Deriv has not confirmed that both contracts are closed. Check your open positions on Deriv ('+L.filter(l=>!l.verified).map(l=>l.label+' '+l.contractId).join(', ')+').');}
+function cpmFinish(){if(!cpm)return;clearInterval(cpm.timer);cpm.timer=null;const c=cpmConn();
+  for(const l of cpmLegList()){const tracked=activePair&&Object.values(activePair.legs).some(x=>x.contractId===l.contractId&&!x.settled); // still needed by the BUY BOTH tracker
+    if(l.subId&&c&&!tracked)send({forget:l.subId},10000,c).catch(()=>{});l.subId=null;}}
+function cpmStop(reason){if(!cpm)return;if(cpm.state==='closing'){log('Combined monitor: closing is in progress and cannot be interrupted.');return;}if(cpm.state!=='monitoring')return;
+  cpm.state='stopped';cpmFinish();log('Combined monitor stopped: '+reason+'. Nothing was sold. Both contracts stay open on Deriv.');cpmRender();}
+async function cpmFill(){if(!isLive()){log('Combined monitor: connect to your Deriv account first.');return;}
+  const r=await send({portfolio:1});const list=(r.portfolio&&r.portfolio.contracts)||[];
+  const pick=types=>list.filter(x=>types.includes(String(x.contract_type||'').toUpperCase())).sort((a,b)=>Number(b.purchase_time||0)-Number(a.purchase_time||0));
+  const rs=pick(CPM_TYPES.rise),fs=pick(CPM_TYPES.fall),desc=x=>'#'+x.contract_id+' '+(x.symbol||x.underlying_symbol||'')+' '+money(x.buy_price);
+  if(rs[0])$('cpmRiseId').value=String(rs[0].contract_id);if(fs[0])$('cpmFallId').value=String(fs[0].contract_id);
+  log('Combined monitor: open Rise contracts: '+(rs.map(desc).join(', ')||'none')+'. Open Fall contracts: '+(fs.map(desc).join(', ')||'none')+'.'+(rs[0]||fs[0]?' The most recent of each was filled in. Check the IDs, then press START MONITORING.':''));}
+function cpmRender(){const m=cpm,act=cpmActive(),L=cpmLegList();
+  $('cpmStart').disabled=act;$('cpmStop').disabled=!(m&&m.state==='monitoring');$('cpmRiseId').disabled=act;$('cpmFallId').disabled=act;$('cpmFind').disabled=act;
+  $('cpmState').textContent=!m?'Idle':m.state==='monitoring'?(m.paused?'Paused':'Monitoring'):m.state==='closing'?'Closing BOTH…':m.state==='done'?'Finished':'Stopped';
+  $('cpmState').className=m&&m.state==='monitoring'&&!m.paused?'good':m&&m.state==='closing'?'state':'';
+  for(const k of ['rise','fall']){const l=m&&m.legs[k];const pl=$('cpmPL_'+k),box=$('cpmBox_'+k),txt=$('cpmText_'+k);
+    const val=l?(l.final?l.final.profit:l.profit):null;pl.textContent=val==null?'—':cpmFmt(cpmCents(val),m.currency);pl.className=val==null?'':val>=0?'good':'danger';
+    box.className='leg';if(!l){txt.textContent='Not monitored';continue;}
+    const s=['Contract ID: '+l.contractId+' ('+l.contractType+')'];if(Number.isFinite(l.buyPrice))s.push('Buy price: '+money(l.buyPrice,m.currency));
+    if(!l.final){if(l.bid!=null)s.push('Sell value now: '+money(l.bid,m.currency));s.push('Sellable before expiry now: '+(l.validToSell?'Yes':'No'+(l.validationError?' — '+l.validationError:'')));}
+    if(l.sell)s.push('Sell accepted: '+money(l.sell.soldFor,m.currency)+(l.sell.transactionId?' (tx '+l.sell.transactionId+')':''));else if(l.sellError)s.push('Sell error: '+l.sellError);
+    if(l.final)s.push('Deriv status: '+l.final.status.toUpperCase()+(l.verified?' (verified)':'')+' · final P/L '+money(l.final.profit,m.currency));
+    txt.style.whiteSpace='pre-line';txt.textContent=s.join('\n');box.classList.add(l.final?(l.final.isSold?'ok':'warn'):l.sellError?'bad':'ok');}
+  const net=m&&m.realisedCents!=null?m.realisedCents:(L.length&&L.every(l=>(l.final?l.final.profit:l.profit)!=null)?L.reduce((s,l)=>s+cpmCents(l.final?l.final.profit:l.profit),0):null);
+  $('cpmNet').textContent=net==null?'—':cpmFmt(net,m.currency)+(m.realisedCents!=null?' (realised)':'');$('cpmNet').className=net==null?'':net>=CPM_TARGET_CENTS?'good':net<0?'danger':'';}
+$('cpmStart').addEventListener('click',()=>cpmStart().catch(e=>log('Combined monitor not started: '+e.message)));
+$('cpmStop').addEventListener('click',()=>cpmStop('stopped by user'));
+$('cpmFind').addEventListener('click',()=>cpmFill().catch(e=>log('Combined monitor: could not read open positions: '+e.message)));
+window.addEventListener('beforeunload',ev=>{if(cpmActive()){ev.preventDefault();ev.returnValue='';}});
+
+// ---------- UI wiring ----------
+$('connect').addEventListener('click',connect);
+$('pat').addEventListener('keydown',ev=>{if(ev.key==='Enter')connect();});
+$('modeDemo').addEventListener('click',()=>switchAccount('demo'));
+$('modeReal').addEventListener('click',()=>switchAccount('real'));
+$('account').addEventListener('change',()=>switchAccount(selectedType,$('account').value));
+$('refreshBalance').addEventListener('click',async()=>{try{await verifyAccount(conn);log('Balance verified: '+Number(conn.balance).toFixed(2)+' '+conn.account.currency+' on '+conn.account.account_id+'.');}catch(e){log('Balance check failed: '+e.message);}});
+$('purchase').addEventListener('click',()=>runPair('manual').catch(e=>log('Purchase error: '+e.message)));
+$('activate').addEventListener('click',()=>{if(automationOn){stopAutomation('Stopped by user');return;}try{if(entriesHalted)throw new Error('entries are halted ('+haltReason+'). Use the recovery panel first.');if(cycleBusy)throw new Error('a pair is still open.');validateInputs();if(conn.account.account_type==='real'&&!confirm('Start automation on REAL account '+conn.account.account_id+' ('+conn.account.currency+')? It will place real-money trades.'))return;baseStakes=[Number($('s1').value),Number($('s2').value)];currentStakes=[...baseStakes];martingaleLevel=0;completedPairs=0;sessionNet=0;updateMetrics();automationOn=true;waitingExternal=$('external').checked;$('activate').textContent='STOP AUTOMATION';log('Automation started on '+conn.account.account_type.toUpperCase()+' account '+conn.account.account_id+'. Session counters reset.');if(waitingExternal){log('External trigger mode: press FIRE ONE PAIR to submit a pair.');updateMetrics();}else{runPair('automation start').catch(e=>{log('Start error: '+e.message);stopAutomation('Start failed');});}}catch(e){log('Cannot start: '+e.message);}});
+$('fireExternal').addEventListener('click',()=>{if(!automationOn){log('Start automation first to use the manual external trigger.');return;}if(!$('external').checked){log('Enable Manual external trigger first.');return;}if(cycleBusy){log('Current pair is still open. Wait for both contracts to settle.');return;}runPair('manual external trigger').catch(e=>log('External trigger error: '+e.message));});
+$('symbol').addEventListener('change',async()=>{if(automationOn||cycleBusy){log('Stop automation and wait for open trades before changing market.');return;}if(isLive()){try{if(tickSubscription){await send({forget:tickSubscription});tickSubscription=null;}currentPrice=null;$('price').textContent='—';await subscribeTicks();await loadOfferings();}catch(e){log('Could not change price feed: '+e.message);}}});
+$('simFail').addEventListener('change',()=>{if($('simFail').checked){if(selectedType!=='demo'||(conn&&conn.account.account_type!=='demo')){$('simFail').checked=false;log('Test mode is only available on DEMO.');return;}log('TEST MODE ON (DEMO): the next pair will send the SELL buy order at price 0 so Deriv rejects it.');}else log('Test mode off.');});
+$('c1').addEventListener('change',()=>updateExtraContractFields(1));$('c2').addEventListener('change',()=>updateExtraContractFields(2));updateExtraContractFields(1);updateExtraContractFields(2);
+$('c1').addEventListener('change',onTradeTypeChange);$('c2').addEventListener('change',onTradeTypeChange);for(const n of [1,2]){$('duration'+n).addEventListener('change',onDurationChange);$('unit'+n).addEventListener('change',onDurationChange);}
+for(const id of ['b1','lb1','b2','lb2'])$(id).addEventListener('input',()=>{delete $(id).dataset.auto;});
+window.addEventListener('beforeunload',ev=>{const open=activePair&&Object.values(activePair.legs).some(l=>l.contractId&&!l.settled);if(open){ev.preventDefault();ev.returnValue='';}});
+window.addEventListener('pagehide',()=>closeConnection('page closed'));
+log('KIPCORE loaded. Choose DEMO or REAL, paste your Deriv PAT and press CONNECT. Default market: Step Index 400; duration: 6 minutes for each position (set separately under Position #1 and Position #2).');updateMetrics();renderStatus();
+</script>
+</body></html>
